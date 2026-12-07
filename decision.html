@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OenoBI Executive Decision Lab · Daniel Dycus</title>
+    <link rel="stylesheet" href="decision.css" />
+    <script defer src="decision-engine.js"></script>
+    <script defer src="decision.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="index.html#lab">← Daniel Archer Dycus</a>
+        <div>
+          <a href="enterprise.html">Original dashboard</a>　<a
+            href="https://github.com/dandeelyon/OenoBI"
+            >OenoBI source ↗</a
+          >
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="bar title">
+        <div>
+          <small>OenoBI　 /　 Executive Decision Lab</small>
+          <h1>Northline Cellars</h1>
+        </div>
+        <div class="tag">Synthetic winery　·　USD</div>
+      </div>
+      <nav id="tabs" aria-label="Workspaces"></nav>
+      <div id="time"></div>
+      <div id="notice" role="status"></div>
+      <section id="view"></section>
+      <footer class="bar">
+        <span id="storage"></span>
+        <div>
+          <button data-act="csv">Export ledger CSV</button>
+          <button data-act="undo">Undo</button>
+          <button data-act="reset">Restart</button>
+        </div>
+      </footer>
+    </main>
+    <dialog id="modal"></dialog>
+  </body>
+</html>

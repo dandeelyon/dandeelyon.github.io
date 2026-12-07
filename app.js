@@ -407,8 +407,8 @@ const labs = {
   22: "territory",
   23: "territory",
   24: "smoke",
-  45: "enterprise",
-  46: "enterprise",
+  45: "decision",
+  46: "decision",
 };
 const evidence = (p) =>
   p.links.length || extra[p.id]?.length ? "Linked source" : "Summary only";
