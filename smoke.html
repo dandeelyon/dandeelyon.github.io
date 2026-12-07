@@ -7,8 +7,34 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="studio.css" />
     <script defer src="studio.js"></script>
-    <script defer src="smoke-data.js"></script>
-    <script defer src="smoke.js"></script>
+    <script defer src="smoke-data.js?release=2"></script>
+    <script defer src="regions.js"></script>
+    <script defer src="smoke.js?release=2"></script>
+    <style>
+      #body .split > div {
+        min-width: 0;
+      }
+      #body input[type="checkbox"] {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        margin: 0 5px 0 0;
+        vertical-align: middle;
+        accent-color: #315d62;
+      }
+      #visibility label {
+        font-size: 13px;
+      }
+      #body .tools select {
+        max-width: 100%;
+      }
+      #body .panel {
+        overflow-wrap: anywhere;
+      }
+      #body .night .legend {
+        line-height: 1.5;
+      }
+    </style>
   </head>
   <body>
     <header>
@@ -24,11 +50,14 @@
       </nav>
     </header>
     <main class="studio">
-      <small>Research data · Python reanalysis</small>
+      <small>Aggregate results · Python reanalysis</small>
       <h1>Smoke sensory analytics</h1>
       <p>
         Explore how 15 sensory attributes vary across treatments. Start with
-        Pinot Noir, then change the trial or the treatment of missing ratings.
+        Pinot Noir, then compare response dispersion with uncertainty in the
+        treatment mean. The public view uses four components from three
+        complete-case trials. Each treatment has at least 40 assessors. Only two
+        matched comparisons meet the additional disclosure criteria.
       </p>
       <div id="body"></div>
     </main>
