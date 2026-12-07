@@ -1,4 +1,4 @@
-/* Northline Cellars. All monetary ledger entries are integer cents.
+/* Synthetic Cellars. All monetary ledger entries are integer cents.
    Volumes use milliliters, fruit uses kilograms, and shipments use whole bottles. */
 const Winery = (() => {
   "use strict";
@@ -341,7 +341,7 @@ const Winery = (() => {
     l.cost -= cost;
     return cost;
   }
-  function run(p, end = 18) {
+  function run(p, end = 18, uncertainty = null) {
     let s = opening(),
       rows = [],
       pol = Array.from({ length: end + 4 }, (_, t) => policy(p, t));
@@ -358,7 +358,10 @@ const Winery = (() => {
         y = year(t),
         closed = p.actual.includes(t),
         begin = balance(s),
-        infl = 1 + shock(p, "inflation", t) / 100;
+        // Optional draws affect open transactions only. Scheduling sees the original forecast.
+        drawFactors = closed ? null : uncertainty?.[t],
+        costFactor = drawFactors?.cost ?? 1,
+        infl = (1 + shock(p, "inflation", t) / 100) * costFactor;
       let warnings = [],
         moves = [],
         lines = [],
@@ -397,7 +400,7 @@ const Winery = (() => {
         depreciation: 0,
       };
       let additions = 0,
-        capex = a.capex * 100,
+        capex = (a.capex + (p.committedCapex?.[t] ?? 0)) * 100,
         capacity = 3300 + (s.expanded ? 1500 : 0),
         mobile = a.outsourcing,
         inside = 0,
@@ -461,7 +464,9 @@ const Winery = (() => {
             b = products[i],
             kg = round(c.tons * 1000),
             yieldML = round(
-              a["yield" + i] * (1 - shock(p, "harvest", t) / 100),
+              a["yield" + i] *
+                (1 - shock(p, "harvest", t) / 100) *
+                (drawFactors?.yield ?? 1),
             ),
             space = 55000000 - sum(products, (x) => units(s, x.i, "bulk"));
           let use = yieldML
@@ -470,7 +475,7 @@ const Winery = (() => {
             L = use * yieldML,
             fruitCost = round((kg * c.price) / 1000),
             waste = kg ? round((fruitCost * (kg - use)) / kg) : 0,
-            process = round((use * w.conversion) / 10);
+            process = round((use * w.conversion * costFactor) / 10);
           crush -= use;
           b.fruit = kg;
           b.fruitCost = fruitCost;
@@ -569,7 +574,9 @@ const Winery = (() => {
           let f = projected(t, i, c),
             d = closed
               ? demand(p, t, { ...a, hotel: accepted ? 1 : 0 }, i, c, true)
-              : f,
+              : drawFactors && c !== 3
+                ? { ...f, q: round(f.q * drawFactors.demand) }
+                : f,
             remaining = d.q,
             cogs = 0;
           for (let l of s.lots

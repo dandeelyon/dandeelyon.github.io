@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="decision.css" />
     <script defer src="decision-engine.js"></script>
     <script defer src="decision.js"></script>
+    <script defer src="decision-challenge.js"></script>
+    <script defer src="decision-risk.js"></script>
+    <script defer src="decision-desk.js"></script>
   </head>
   <body>
     <header>
@@ -24,22 +27,30 @@
       <div class="bar title">
         <div>
           <small>OenoBI　 /　 Executive Decision Lab</small>
-          <h1>Northline Cellars</h1>
+          <h1>Synthetic Cellars</h1>
         </div>
-        <div class="tag">Synthetic winery　·　USD</div>
+        <div class="tag">Fictional winery　·　USD</div>
       </div>
-      <nav id="tabs" aria-label="Workspaces"></nav>
-      <div id="time"></div>
-      <div id="notice" role="status"></div>
-      <section id="view"></section>
-      <footer class="bar">
-        <span id="storage"></span>
-        <div>
-          <button data-act="csv">Export ledger CSV</button>
-          <button data-act="undo">Undo</button>
-          <button data-act="reset">Restart</button>
-        </div>
-      </footer>
+      <div id="modes" class="row">
+        <button data-d="planner" class="primary">Scenario planner</button
+        ><button data-d="challenge">Executive Challenge</button
+        ><button data-d="risk">Monte Carlo risk</button>
+      </div>
+      <section id="desk" hidden></section>
+      <div id="planner">
+        <nav id="tabs" aria-label="Workspaces"></nav>
+        <div id="time"></div>
+        <div id="notice" role="status"></div>
+        <section id="view"></section>
+        <footer class="bar">
+          <span id="storage"></span>
+          <div>
+            <button data-act="csv">Export ledger CSV</button>
+            <button data-act="undo">Undo</button>
+            <button data-act="reset">Restart</button>
+          </div>
+        </footer>
+      </div>
     </main>
     <dialog id="modal"></dialog>
   </body>

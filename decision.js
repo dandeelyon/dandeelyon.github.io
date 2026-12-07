@@ -881,7 +881,7 @@ function ask(title, body, a) {
 }
 function csv() {
   let data = [
-    ["Synthetic Northline Cellars · USD", ...all.map((x) => date(x.t))],
+    ["Synthetic Cellars · simulated USD", ...all.map((x) => date(x.t))],
     ["Period", ...all.map((x) => (x.closed ? "Simulated close" : "Forecast"))],
   ];
   for (let [s, items] of statements) {
@@ -917,7 +917,7 @@ function csv() {
   a.href = URL.createObjectURL(
     new Blob([data.map((z) => z.join(",")).join("\r\n")], { type: "text/csv" }),
   );
-  a.download = "Northline-synthetic-ledger.csv";
+  a.download = "Synthetic-Cellars-ledger.csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -997,6 +997,7 @@ document.addEventListener("click", (e) => {
   if (top) window.scrollTo(0, 0);
 });
 document.addEventListener("keydown", (e) => {
+  if (e.target.closest("#desk")) return;
   if (e.key === "Enter" && e.target.type === "number") e.target.blur();
   if (["Enter", " "].includes(e.key) && e.target.matches(".plot")) {
     e.preventDefault();
@@ -1005,6 +1006,7 @@ document.addEventListener("keydown", (e) => {
 });
 let feedbackTimer;
 document.addEventListener("change", (e) => {
+  if (e.target.closest("#desk")) return;
   let el = e.target,
     { key: k, m, event, field } = el.dataset,
     v = el.value;
