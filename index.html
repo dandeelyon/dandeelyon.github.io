@@ -12,7 +12,7 @@
     <script defer src="catalog.js"></script>
     <script defer src="reel.js"></script>
     <script defer src="app.js"></script>
-  </head>
+  <link rel="preload" as="image" href="decision-view.jpg"></head>
   <body>
     <header>
       <nav>
@@ -22,7 +22,7 @@
           ><a href="#lab">Interactive Laboratory</a
           ><a href="#credentials">Credentials</a
           ><a href="#publications">Publications</a
-          ><a href="portfolio.pdf">Selected PDF</a
+          ><a href="portfolio.pdf">Selected Works</a
           ><a href="#projects">Project index</a>
         </div>
       </nav>
@@ -31,12 +31,8 @@
       <section class="hero">
         <div class="intro">
           <small>01 / Executive Profile</small>
-          <h1>Technology, operations and applied science</h1>
-          <p>
-            I build software, run manufacturing operations and lead research. My
-            work starts with a decision someone needs to make.
-          </p>
-          <a class="action" href="#lab">Explore the models →</a>
+          <h1>From research to operating decisions</h1><p>I build models for decisions I’ve faced in research, manufacturing and sales. Explore four working laboratories, then trace each one to the original project.</p>
+          <a class="action" href="#lab">Open the labs ↓</a>　<a href="portfolio.pdf">Selected Works ↗</a>
         </div>
         <figure id="reel" aria-label="Selected work">
           <a id="slide"><img id="art" alt="" /></a>
@@ -49,6 +45,21 @@
           </div>
         </figure>
       </section>
+      <div class="dark">
+        <section id="lab">
+          <small>Research and enterprise applications</small>
+          <h2>Computational laboratories</h2>
+          <div class="launch"><a href="decision.html"><small>01 / Executive Decision Lab</small><strong>Synthetic Cellars</strong>Follow a harvest commitment through inventory, earnings and cash over 18 months. →</a><a href="workbench.html"><small>02 / Predictive generalization</small><strong>Machine Learning Workbench</strong>Tune ridge and kernel models. Test predictions on formulations withheld from training. →</a><a href="smoke.html"><small>03 / Multivariate Research Laboratory</small><strong>SmokeSensory</strong>Rotate the sensory space and test paired differences using reviewed panel summaries. →</a><a href="campaign.html"><small>04 / Commercial geography</small><strong>Territory Intelligence Lab</strong>Place a sales team, sequence visits and measure the opportunity left outside the budget. →</a></div>
+          <h3>Focused models and published data</h3>
+          <div class="switch" aria-label="Choose an exhibit">
+            <a href="#cash">Cash planning</a
+            ><a href="#allocation">Revenue allocation</a
+            ><a href="#muscat">Muscat research</a
+            ><a href="#weights">Product selection</a>
+          </div>
+          <div id="exhibit"></div>
+        </section>
+      </div>
       <section id="matrix">
         <small>Seven chapters · Nine flagship cases</small>
         <h2>Capability matrix</h2>
@@ -62,36 +73,6 @@
         <h3>Browse the seven chapters</h3>
         <div id="chapters"></div>
       </section>
-      <div class="dark">
-        <section id="lab">
-          <small>Research and enterprise applications</small>
-          <h2>Interactive Laboratory</h2>
-          <div class="launch">
-            <a href="smoke.html"
-              ><small>01 / Sensory research</small
-              ><strong>Smoke sensory analytics</strong>Compare treatment dispersion, mean uncertainty and matched assessor differences. →</a
-            ><a href="workbench.html"
-              ><small>02 / Thesis reanalysis</small
-              ><strong>Machine Learning Workbench</strong>Train, tune and evaluate sensory models on held-out formulations. →</a
-            ><a href="decision.html"
-              ><small>03 / Synthetic business</small
-              ><strong>OenoBI Executive Decision Lab</strong>Run a winery through 18 months of sales, production and financial decisions. →</a
-            ><a href="territory.html"
-              ><small>04 / Synthetic accounts</small
-              ><strong>Territory intelligence</strong>Explore geographic
-              coverage and run density clustering. →</a
-            >
-          </div>
-          <h3>Focused models and published data</h3>
-          <div class="switch" aria-label="Choose an exhibit">
-            <a href="#cash">Cash planning</a
-            ><a href="#allocation">Revenue allocation</a
-            ><a href="#muscat">Muscat research</a
-            ><a href="#weights">Product selection</a>
-          </div>
-          <div id="exhibit"></div>
-        </section>
-      </div>
       <section id="credentials">
         <small>Professional record</small>
         <h2>Education and credentials</h2>
@@ -173,16 +154,7 @@
           </article>
         </div>
         <div id="edition">
-          <small>Portfolio · Selected pages</small>
-          <h3>Career profile and research studies</h3>
-          <p>
-            The selection includes my career timeline, credentials, sensory
-            modeling thesis, Muscat study and journal record. It retains the
-            page numbers of the full edition. All 52 projects are searchable
-            below.
-          </p>
-          <a href="portfolio.pdf" download
-            >Download the selection · PDF, 12 pages, 1.4 MB ↓</a
+          <small>Selected Works</small><h3>Original studies and working applications</h3><p>Four illustrated laboratories, a career timeline, credentials, thesis figures and published Muscat research. Browse all 52 projects below.</p><a href="portfolio.pdf" download>Selected Works · PDF, 18 pages ↓</a
           >
         </div>
       </section>

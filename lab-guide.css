@@ -1,0 +1,96 @@
+.labbar,
+.lablinks,
+.labmodes,
+#exercise {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 19px;
+}
+.labbar {
+  max-width: 1240px;
+  margin: auto;
+  padding: 15px 4%;
+  font-size: 14px;
+}
+.labbar a:first-child {
+  margin-right: auto;
+  font-weight: 600;
+}
+body[data-lab] header {
+  background: #172b38;
+  color: white;
+  position: static;
+  height: auto;
+  padding: 0;
+  display: block;
+}
+.labbar a {
+  color: white;
+  text-decoration: none;
+}
+.labbar a:hover,
+.labbar [aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.labref {
+  font-size: 14px;
+  margin: 0 0 22px;
+}
+.labref details {
+  margin: 9px 0;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid #ccd6d6;
+  background: transparent;
+}
+.labref summary {
+  cursor: pointer;
+}
+.methodgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.labmodes {
+  margin: 15px 0;
+}
+.labmodes [aria-pressed="true"],
+.guided button {
+  background: #315d62;
+  color: white;
+}
+.guided {
+  padding: 20px;
+  background: #e7f0ef;
+  border-left: 4px solid #42858d;
+  margin: 12px 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.guided[hidden] {
+  display: none;
+}
+#finding {
+  overflow: auto;
+  margin-top: 16px;
+  line-height: 1.65;
+}
+.lablinks a {
+  color: #315d62;
+}
+@media (max-width: 650px) {
+  .methodgrid {
+    display: block;
+  }
+  .labbar a:first-child {
+    width: 100%;
+  }
+  .labbar {
+    gap: 8px 12px;
+  }
+  .guided {
+    padding: 12px;
+  }
+}

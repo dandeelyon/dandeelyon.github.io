@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Territory Intelligence Lab · Daniel Dycus</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="field.css" />
+    <script defer src="studio.js"></script>
+    <script defer src="coast.js"></script>
+    <script defer src="territory-data.js"></script>
+    <script defer src="field-engine.js"></script>
+    <script defer src="field.js"></script>
+  <link rel="stylesheet" href="lab-guide.css"><script defer src="lab-guide.js"></script></head>
+  <body data-lab="campaign">
+    <header>
+      <nav>
+        <a class="name" href="index.html">Daniel Archer Dycus</a>
+        <div>
+          <a href="index.html#lab">Laboratory</a
+          ><a href="territory.html">Cluster explorer</a
+          ><a href="decision.html">Synthetic Cellars</a>
+        </div>
+      </nav>
+    </header>
+    <main class="studio">
+      <small>North America　/　Commercial decision science</small>
+      <h1>Territory Intelligence Lab</h1>
+      <p>
+        Deploy a field team across ten wine markets. Choose bases, prioritize
+        accounts and see which visits fit the week. All accounts, locations and
+        commercial assumptions are synthetic.
+      </p>
+      <div id="modes" class="tabs"></div>
+      <div id="notice" role="status"></div>
+      <div id="results"></div>
+      <details class="panel">
+        <summary>Research origins, scoring and planning assumptions</summary>
+        <h3>From density analysis to field deployment</h3>
+        <p>
+          The original project used geographic density and market penetration to
+          investigate sales territories. This extension assigns visits to
+          representatives under time and budget limits. The original ArcGIS
+          studies remain with their hosts.
+        </p>
+        <div class="tabs">
+          <a
+            href="https://storymaps.arcgis.com/stories/ee621dfb74b143b3b832e47db541be3a"
+            >Winery territory study ↗</a
+          ><a
+            href="https://storymaps.arcgis.com/stories/0290431b48954b3c85348aa94dd5993c"
+            >Commercial intelligence ↗</a
+          ><a href="https://github.com/dandeelyon/N.America-TerrDev"
+            >Original notebook ↗</a
+          >
+        </div>
+        <h3>Commercial assumptions</h3>
+        <p>
+          Penetration equals customers divided by eligible accounts. Projected
+          penetration adds expected prospect wins and assumes current customers
+          remain. It is a scenario estimate. Coverage counts scheduled visits,
+          including customers. Each account can receive one visit. Expected
+          annual contribution equals annual potential × class margin ×
+          incremental probability. Synthetic class margins are 39% estate, 29%
+          cooperative and 34% independent. The probability represents conversion
+          for prospects (12–45%) or protection of existing business for
+          customers (6–22%). No actual conversion is claimed. Net opportunity
+          deducts this campaign’s field cost and excludes salaries, ongoing
+          service and overhead.
+        </p>
+        <h3>Clustering and priority</h3>
+        <p>
+          DBSCAN uses haversine distance and counts the point itself. Border
+          ties follow input order. Noise can still be served. Radius and minimum
+          neighbors change cluster membership. A configurable uplift favors
+          clustered accounts. The mixed priority is 0.45 + 0.55 × expected
+          contribution / $2,800. Reach gives equal starting priority.
+          Acquisition and retention prioritize the selected relationship. Manual
+          priority multiplies weight by 100 but cannot override feasibility.
+        </p>
+        <h3>Travel and allocation</h3>
+        <p>
+          Each active representative costs $850. A used day adds $185, each
+          visit $48 and estimated travel $0.72/km. Routes start and end at the
+          assigned hub. Travel uses 1.25 × great-circle distance at the selected
+          speed. The radius caps one-way travel from the base. Reps stay within
+          the assigned market country. Market membership follows the generating
+          hub, so synthetic locations can cross borders or water. This is a
+          planning approximation without road, traffic, ferry or border data.
+          Core, growth and strategic visits take 45, 65 and 90 minutes
+          respectively.
+        </p>
+        <p>
+          The scheduler tries feasible insertions across representatives and
+          days. It divides priority by incremental minutes plus incremental
+          dollars / 4.5, then penalizes loaded reps according to the balance
+          setting. A local 2-opt search shortens each return tour. Assignments
+          are exclusive. A restriction to a particular rep limits eligibility
+          without guaranteeing a stop.
+        </p>
+        <h3>Facility search</h3>
+        <p>
+          The search enumerates hub combinations with repeated locations and
+          inactive slots. It ranks reach using distance-discounted priority and
+          an approximate 1.4 hours per visit, then schedules the leading 14
+          combinations and the current plan. It selects the highest coverage
+          score, breaking ties by net contribution. This heuristic can miss
+          better configurations, especially with unequal rep availability. No
+          global optimum is claimed.
+        </p>
+        <p>
+          Base outlines use
+          <a href="https://www.naturalearthdata.com/about/terms-of-use/"
+            >Natural Earth public-domain geography</a
+          >. No historical client lists, venue records or third-party account
+          coordinates are distributed.
+        </p>
+      </details>
+    </main>
+  </body>
+</html>

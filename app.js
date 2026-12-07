@@ -403,9 +403,9 @@ const options = (a) =>
   '<option value="All">All</option>' +
   a.map(([v, s]) => '<option value="' + v + '">' + s + "</option>").join("");
 const labs = {
-  "09": "predict",
-  22: "territory",
-  23: "territory",
+  "09": "workbench",
+  22: "campaign",
+  23: "campaign",
   24: "smoke",
   45: "decision",
   46: "decision",
@@ -578,8 +578,8 @@ function list() {
           : "") +
         (methods[p.id] ? "<p>" + methods[p.id] + "</p>" : "") +
         ({
-          "09": '<p><a href="portfolio.pdf#page=3">Study figures and validation limits (PDF) →</a></p>',
-          26: '<p><a href="portfolio.pdf#page=8">Published figures and analysis (PDF) →</a></p>',
+          "09": '<p><a href="portfolio.pdf#page=9">Study figures and validation limits (PDF) →</a></p>',
+          26: '<p><a href="portfolio.pdf#page=14">Published figures and analysis (PDF) →</a></p>',
         }[p.id] || "") +
         '<div class="links">' +
         r.disciplines
@@ -633,7 +633,7 @@ function route() {
 }
 const chapterNotes = [
   "",
-  "I moved from computer services into food science, winery operations and scientific consulting. My Washington State thesis dates to 2016. At Bella I worked on production systems, then led technical programs at Laffort and operations at Blackbird. I founded Praxis Vinea in 2025. The executive profile on PDF pages 3–6 includes education, credentials and the career timeline.",
+  "I moved from computer services into food science, winery operations and scientific consulting. My Washington State thesis dates to 2016. At Bella I worked on production systems, then led technical programs at Laffort and operations at Blackbird. I founded Praxis Vinea in 2025. The executive profile on PDF pages 7–8 includes education, credentials and the career timeline.",
   "Compare the limits of a predictive model with the coverage limits of geospatial data. The thesis, winery maps and brand analysis use different units of observation.",
   "Follow a product from an operating question into a data model, then compare prototype, trial and deployment evidence.",
   "Connect management decisions to product cost, remote workflows and preventive quality controls. Test the sensitivity of a product choice in the weighting model.",

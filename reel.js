@@ -1,28 +1,34 @@
 (() => {
   const slides = [
     [
-      "smoke.png",
-      "smoke.html",
-      "Smoke sensory analytics",
-      "Treatment scores from the original 2021 ratings, reanalyzed in Python.",
+      "decision-view.jpg",
+      "decision.html",
+      "Synthetic Cellars",
+      "Follow a harvest commitment through inventory, earnings and cash over 18 months.",
     ],
     [
-      "enterprise.png",
-      "enterprise.html",
-      "Enterprise intelligence",
-      "OenoBI operating results from the connected synthetic ledger.",
+      "workbench-view.jpg",
+      "workbench.html",
+      "Machine Learning Workbench",
+      "Tune ridge and kernel models. Test predictions on formulations withheld from training.",
+    ],
+    [
+      "smoke-view.jpg",
+      "smoke.html",
+      "SmokeSensory",
+      "Rotate the sensory space and test paired differences using reviewed panel summaries.",
+    ],
+    [
+      "campaign-view.jpg",
+      "campaign.html",
+      "Territory Intelligence Lab",
+      "Place a sales team, sequence visits and measure the opportunity left outside the budget.",
     ],
     [
       "thesis.png",
       "predict.html",
       "Computational science",
       "Original 2016 thesis figure. These historical fit scores were calculated on training observations.",
-    ],
-    [
-      "territory.png",
-      "territory.html",
-      "Geospatial analytics",
-      "Simulated accounts on public-domain Natural Earth geography.",
     ],
     [
       "architecture.svg",
@@ -35,12 +41,6 @@
       "index.html#p49",
       "Research infrastructure",
       'University of Missouri pilot facility. Scott & Shannon Schaefer, Schaefer Photography · <a href="https://missouriwine.org/news/dive-deeper-gwi">Missouri Wines</a>',
-    ],
-    [
-      "predict.png",
-      "predict.html",
-      "Predictive modeling",
-      "A fitted sensory surface from the original thesis matrices.",
     ],
   ];
   let i = 0,

@@ -12,7 +12,8 @@ const trials = study.trials,
         (unit) => ({ ghL: " g/hL", mLL: " mL/L", gL: " g/L" })[unit],
       )
       .replace(/([a-z])([0-9])/g, "$1 $2")
-      .replace(/([a-z])([A-Z])/g, "$1 $2");
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/g\/h L$/, "g/hL").replace(/m L\/L$/, "mL/L");
 $("body").innerHTML =
   '<div class="tools">' +
   sel("wine", "Trial", Object.entries(wines), "PinotNoir") +
@@ -189,6 +190,7 @@ function update(change = "") {
   );
   plane();
   draw();
+  document.dispatchEvent(new Event("projectionchange"));
 }
 
 const paired = () => v("region") === "Paired difference",
