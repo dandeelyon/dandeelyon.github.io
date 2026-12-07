@@ -1,15 +1,233 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daniel Archer Dycus · Technology, operations and applied science</title><link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="guide.js"></script><script defer src="app.js"></script></head>
-<body><header><nav><a class="name" href="#top">Daniel Archer Dycus</a><div><a href="#matrix">Capabilities</a><a href="#lab">Interactive Laboratory</a><a href="#credentials">Credentials</a><a href="#publications">Publications</a><a href="portfolio.pdf">Selected PDF</a><a href="#projects">Project index</a></div></nav></header>
-<main id="top"><section class="hero"><div class="intro"><small>01 / Executive Profile</small><h1>Technology, operations and applied science</h1><p>I build software, run manufacturing operations and lead research. My work starts with a decision someone needs to make.</p><a class="action" href="#lab">Explore the models →</a></div><figure><img src="missouri.jpg" alt="Stainless steel research tanks and overhead services in the Missouri pilot facility"><figcaption>University of Missouri · Pilot facility I helped bring into operation<br>Scott &amp; Shannon Schaefer, Schaefer Photography · Published by <a href="https://missouriwine.org/news/dive-deeper-gwi">Missouri Wines</a></figcaption></figure></section>
-<section id="matrix"><small>Seven chapters · Nine flagship cases</small><h2>Capability matrix</h2><p>Choose a case to see its evidence and related work. Select a discipline to find every matching project. The first discipline or solid dot marks the primary capability.</p><div id="compact"></div><div class="scroll"><table id="grid"></table></div><h3>Browse the seven chapters</h3><div id="chapters"></div></section><div class="dark"><section id="lab"><small>Four working models</small><h2>Interactive Laboratory</h2><div class="switch" aria-label="Choose an exhibit"><a href="#cash">Cash planning</a><a href="#allocation">Revenue allocation</a><a href="#muscat">Muscat research</a><a href="#weights">Product selection</a></div><div id="exhibit"></div></section></div>
-<section id="credentials"><small>Professional record</small><h2>Education and credentials</h2>
-<div class="features"><article><h3>Business</h3><p>MBA · Sonoma State University / KEDGE Business School, Bordeaux</p><a href="#p45">OenoBI capstone →</a></article>
-<article><h3>Science</h3><p>MS in Food Science · Washington State University</p><p>BS · University of Tennessee, biochemistry and cellular and molecular biology</p><a href="#p09">Graduate research →</a></article>
-<article><h3>Technology</h3><p>Microsoft Certified AI Transformation Leader · AB-731, October 2026</p><p>Microsoft Certified Azure Fundamentals · AZ-900</p><p>IBM Data Science Professional Certificate</p><p>In progress · Microsoft Power BI Data Analyst, PL-300</p></article></div></section>
-<section id="publications"><small>Selected scholarship</small><h2>Publications</h2>
-<div class="features"><article><small>2021 · Fermentation</small><h3><a href="https://doi.org/10.3390/fermentation7030198">Addressing Enzymatic Clarification Challenges of Muscat Grape Juice</a></h3><p>M. Ridge, S. Sommer and D. A. Dycus</p><p>I created the figures and shared study design, investigation, data curation and review.</p><a href="#muscat">Explore 60 published observations →</a></article>
-<article><small>2020 · Catalyst</small><h3><a href="https://www.ajevonline.org/content/4/Suppl_2/82">Innovative Use of Non-Saccharomyces in Bio-Protection</a></h3><p>Short title · L. Chacón-Rodríguez, L. Joseph, B. Nazaris, J. Coulon, S. Richardson and D. A. Dycus</p></article>
-<article><small>2017 · International Journal of Food Science &amp; Technology</small><h3><a href="https://doi.org/10.1111/ijfs.13534">Determination of 4-ethylcatechol in a Merlot wine using sensory evaluation and the electronic tongue</a></h3><p>C. Diako, B. Vixie, K. M. Weller, D. A. Dycus and C. F. Ross</p><a href="https://hdl.handle.net/2376/101297">Read my 2016 thesis →</a></article></div>
-<div id="edition"><small>Portfolio · Selected pages</small><h3>Career profile and research studies</h3><p>The selection includes my career timeline, credentials, sensory modeling thesis, Muscat study and journal record. It retains the page numbers of the full edition. All 52 projects are searchable below.</p><a href="portfolio.pdf" download>Download the selection · PDF, 12 pages, 1.4 MB ↓</a></div></section><section id="projects"><small>52 records · Page references follow the full master edition</small><h2>Project index</h2><div class="filters"><label>Search projects<input id="query" type="search" placeholder="Try sensory, Python or Missouri"></label><label>Capability<select id="capability"></select></label><label>Chapter<select id="chapter"></select></label><label>Project type<select id="group"><option>All</option><option>Flagship</option><option>Supporting</option><option>Professional record</option></select></label><button id="clear">Clear filters</button></div><div id="context"></div><p id="count" aria-live="polite"></p><div id="list"></div></section></main>
-<footer><span>Daniel Archer Dycus</span><a href="https://github.com/dandeelyon">GitHub</a><a href="#top">Back to top ↑</a></footer></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      Daniel Archer Dycus · Technology, operations and applied science
+    </title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="data.js"></script>
+    <script defer src="guide.js"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="reel.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="name" href="#top">Daniel Archer Dycus</a>
+        <div>
+          <a href="#matrix">Capabilities</a
+          ><a href="#lab">Interactive Laboratory</a
+          ><a href="#credentials">Credentials</a
+          ><a href="#publications">Publications</a
+          ><a href="portfolio.pdf">Selected PDF</a
+          ><a href="#projects">Project index</a>
+        </div>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <div class="intro">
+          <small>01 / Executive Profile</small>
+          <h1>Technology, operations and applied science</h1>
+          <p>
+            I build software, run manufacturing operations and lead research. My
+            work starts with a decision someone needs to make.
+          </p>
+          <a class="action" href="#lab">Explore the models →</a>
+        </div>
+        <figure id="reel" aria-label="Selected work">
+          <a id="slide"><img id="art" alt="" /></a>
+          <figcaption id="caption" aria-live="polite"></figcaption>
+          <div class="controls">
+            <button id="prev" aria-label="Previous image">←</button
+            ><span id="position"></span
+            ><button id="next" aria-label="Next image">→</button
+            ><button id="play">Play reel</button>
+          </div>
+        </figure>
+      </section>
+      <section id="matrix">
+        <small>Seven chapters · Nine flagship cases</small>
+        <h2>Capability matrix</h2>
+        <p>
+          Choose a case to see its evidence and related work. Select a
+          discipline to find every matching project. The first discipline or
+          solid dot marks the primary capability.
+        </p>
+        <div id="compact"></div>
+        <div class="scroll"><table id="grid"></table></div>
+        <h3>Browse the seven chapters</h3>
+        <div id="chapters"></div>
+      </section>
+      <div class="dark">
+        <section id="lab">
+          <small>Research and enterprise applications</small>
+          <h2>Interactive Laboratory</h2>
+          <div class="launch">
+            <a href="smoke.html"
+              ><small>01 / Original ratings</small
+              ><strong>Smoke sensory analytics</strong>Rotate the PCA scores,
+              inspect loadings and compare missing-data methods. →</a
+            ><a href="predict.html"
+              ><small>02 / Thesis reanalysis</small
+              ><strong>Predictive sensory modeling</strong>Explore 20 responses
+              and test predictions against held-out formulations. →</a
+            ><a href="enterprise.html"
+              ><small>03 / Synthetic business</small
+              ><strong>OenoBI</strong>Trace sales, cash, inventory and
+              production across five linked views. →</a
+            ><a href="territory.html"
+              ><small>04 / Synthetic accounts</small
+              ><strong>Territory intelligence</strong>Explore geographic
+              coverage and run density clustering. →</a
+            >
+          </div>
+          <h3>Focused models and published data</h3>
+          <div class="switch" aria-label="Choose an exhibit">
+            <a href="#cash">Cash planning</a
+            ><a href="#allocation">Revenue allocation</a
+            ><a href="#muscat">Muscat research</a
+            ><a href="#weights">Product selection</a>
+          </div>
+          <div id="exhibit"></div>
+        </section>
+      </div>
+      <section id="credentials">
+        <small>Professional record</small>
+        <h2>Education and credentials</h2>
+        <div class="features">
+          <article>
+            <h3>Business</h3>
+            <p>
+              MBA · Sonoma State University / KEDGE Business School, Bordeaux
+            </p>
+            <a href="#p45">OenoBI capstone →</a>
+          </article>
+          <article>
+            <h3>Science</h3>
+            <p>MS in Food Science · Washington State University</p>
+            <p>
+              BS · University of Tennessee, biochemistry and cellular and
+              molecular biology
+            </p>
+            <a href="#p09">Graduate research →</a>
+          </article>
+          <article>
+            <h3>Technology</h3>
+            <p>
+              Microsoft Certified AI Transformation Leader · AB-731, October
+              2026
+            </p>
+            <p>Microsoft Certified Azure Fundamentals · AZ-900</p>
+            <p>IBM Data Science Professional Certificate</p>
+            <p>In progress · Microsoft Power BI Data Analyst, PL-300</p>
+          </article>
+        </div>
+      </section>
+      <section id="publications">
+        <small>Selected scholarship</small>
+        <h2>Publications</h2>
+        <div class="features">
+          <article>
+            <small>2021 · Fermentation</small>
+            <h3>
+              <a href="https://doi.org/10.3390/fermentation7030198"
+                >Addressing Enzymatic Clarification Challenges of Muscat Grape
+                Juice</a
+              >
+            </h3>
+            <p>M. Ridge, S. Sommer and D. A. Dycus</p>
+            <p>
+              I created the figures and shared study design, investigation, data
+              curation and review.
+            </p>
+            <a href="#muscat">Explore 60 published observations →</a>
+          </article>
+          <article>
+            <small>2020 · Catalyst</small>
+            <h3>
+              <a href="https://www.ajevonline.org/content/4/Suppl_2/82"
+                >Innovative Use of Non-Saccharomyces in Bio-Protection</a
+              >
+            </h3>
+            <p>
+              Short title · L. Chacón-Rodríguez, L. Joseph, B. Nazaris, J.
+              Coulon, S. Richardson and D. A. Dycus
+            </p>
+          </article>
+          <article>
+            <small
+              >2017 · International Journal of Food Science &amp;
+              Technology</small
+            >
+            <h3>
+              <a href="https://doi.org/10.1111/ijfs.13534"
+                >Determination of 4-ethylcatechol in a Merlot wine using sensory
+                evaluation and the electronic tongue</a
+              >
+            </h3>
+            <p>C. Diako, B. Vixie, K. M. Weller, D. A. Dycus and C. F. Ross</p>
+            <a href="https://hdl.handle.net/2376/101297"
+              >Read my 2016 thesis →</a
+            >
+          </article>
+        </div>
+        <div id="edition">
+          <small>Portfolio · Selected pages</small>
+          <h3>Career profile and research studies</h3>
+          <p>
+            The selection includes my career timeline, credentials, sensory
+            modeling thesis, Muscat study and journal record. It retains the
+            page numbers of the full edition. All 52 projects are searchable
+            below.
+          </p>
+          <a href="portfolio.pdf" download
+            >Download the selection · PDF, 12 pages, 1.4 MB ↓</a
+          >
+        </div>
+      </section>
+      <section id="projects">
+        <small
+          >52 records · Page references follow the full master edition</small
+        >
+        <h2>Project index</h2>
+        <div class="filters">
+          <label
+            >Search projects<input
+              id="query"
+              type="search"
+              placeholder="Try sensory, Python or Missouri" /></label
+          ><label>Capability<select id="capability"></select></label
+          ><label>Chapter<select id="chapter"></select></label
+          ><label
+            >Project type<select id="group">
+              <option>All</option>
+              <option>Flagship</option>
+              <option>Supporting</option>
+              <option>Professional record</option>
+            </select></label
+          ><label>Technology<select id="tech"></select></label
+          ><label
+            >Public evidence<select id="proof">
+              <option>All</option>
+              <option>Linked source</option>
+              <option>Summary only</option>
+            </select></label
+          ><button id="clear">Clear filters</button>
+        </div>
+        <button id="export">Download matching records · CSV</button>
+        <div id="context"></div>
+        <p id="count" aria-live="polite"></p>
+        <div id="list"></div>
+      </section>
+    </main>
+    <footer>
+      <span>Daniel Archer Dycus</span
+      ><a href="https://github.com/dandeelyon">GitHub</a
+      ><a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>
