@@ -201,9 +201,7 @@ const projects=[
   "group": "Flagship",
   "copy": "I combined tasting records in Python and compared missing-data treatments in R. Permutation tests and sensory profiles helped distinguish changes in smoke and fruit character.",
   "demo": null,
-  "links": [
-   "https://github.com/dandeelyon/SmokeSensory"
-  ]
+  "links": []
  },
  {
   "id": "25",

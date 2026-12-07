@@ -367,7 +367,7 @@ const extra = {
   ],
   12: [
     ["Trained-panel thesis", "https://hdl.handle.net/2376/101297"],
-    ["Virtual sensory study", "https://github.com/dandeelyon/SmokeSensory"],
+    ["Virtual sensory study", "smoke.html"],
   ],
   "09": [["Thesis code", "https://github.com/dandeelyon/SVM-SVD"]],
   22: [
@@ -663,7 +663,7 @@ const chapterLinks = [
   ],
   [
     ["Published data explorer", "#muscat"],
-    ["Smoke report and code", "https://github.com/dandeelyon/SmokeSensory"],
+    ["Smoke sensory explorer", "smoke.html"],
   ],
   [
     ["Missouri facility", "https://missouriwine.org/news/dive-deeper-gwi"],
