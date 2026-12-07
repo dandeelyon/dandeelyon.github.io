@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Machine Learning Workbench · Daniel Dycus</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="studio.css" />
+    <style>
+      .split > div {
+        min-width: 0;
+      }
+      canvas {
+        width: 100%;
+        height: 330px;
+        display: block;
+        cursor: crosshair;
+      }
+      .tools input {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .panel p {
+        overflow-wrap: anywhere;
+      }
+      .night p {
+        color: #e1eeec;
+      }
+      #surface {
+        touch-action: manipulation;
+      }
+      #status {
+        font-weight: 600;
+      }
+      #ranks {
+        max-height: 360px;
+        overflow: auto;
+      }
+      .night output {
+        color: #8ce0d5;
+        font-weight: 600;
+      }
+      #results {
+        max-width: none;
+        padding: 0;
+        margin: 0;
+      }
+      #results[hidden] {
+        display: none;
+      }
+    </style>
+    <script defer src="studio.js"></script>
+    <script defer src="predict-data.js"></script>
+    <script defer src="ml-engine.js"></script>
+    <script defer src="panel-summary.js"></script>
+    <script defer src="workbench.js"></script>
+    <script defer src="spectrum.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="name" href="index.html">Daniel Archer Dycus</a>
+        <div>
+          <a href="index.html#lab">Laboratory</a
+          ><a href="predict.html">Thesis explorer</a
+          ><a
+            href="https://github.com/dandeelyon/SVM-SVD/tree/4c6a1a593d0ac3aad0821bf19ddc9247888833ba"
+            >MATLAB archive ↗</a
+          >
+        </div>
+      </nav>
+    </header>
+    <main class="studio">
+      <small>Decision science　/　Washington State University</small>
+      <h1>Machine Learning Workbench</h1>
+      <p>
+        In 2016 I varied MATLAB parameters by hand to investigate how wine
+        composition relates to sensory perception. This workbench continues that
+        investigation. Which mathematical directions can the experiment resolve?
+        When does extra flexibility improve prediction for a formulation held
+        out of training?
+      </p>
+      <p>
+        Train on 36 formulation means across ethanol, tannin and fructose.
+        Evaluate predictions for unseen formulations from this design. Each
+        target averages 24 ratings from the same panel.
+      </p>
+      <form id="setup" class="panel">
+        <h3>Training experiment</h3>
+        <p>
+          Ridge α controls coefficient shrinkage. In the radial kernel,
+          increasing γ makes similarity more local. C sets the penalty for
+          errors outside the ε tolerance band. Compare these choices on the same
+          held-out formulations.
+        </p>
+        <div id="inputs" class="tools"></div>
+        <details open>
+          <summary>Candidate values · comma separated</summary>
+          <div class="tools">
+            <label>Ridge α<input id="alpha" value="0.1,1,10" /></label
+            ><label>SVR C<input id="cost" value="1,5" /></label
+            ><label>RBF γ<input id="gamma" value="0.1,0.5" /></label
+            ><label>SVR ε<input id="epsilon" value="0.05,0.2" /></label
+            ><label
+              >Shuffle seed<input
+                id="seed"
+                type="number"
+                min="0"
+                max="1000000"
+                value="42"
+                required
+            /></label>
+          </div>
+        </details>
+        <button type="submit">Train and validate</button>
+        <span id="status" role="status"></span>
+      </form>
+      <section id="results" hidden>
+        <div id="summary"></div>
+        <div class="split">
+          <div class="panel night">
+            <small>Refit on all 36 formulations</small>
+            <h2>Prediction surface</h2>
+            <div id="slice" class="tools"></div>
+            <canvas
+              id="surface"
+              aria-label="Prediction heatmap. Use concentration controls below for exact values."
+            ></canvas>
+            <div id="point"></div>
+            <p>
+              White circles mark measured designs on this slice. Select a
+              location or use the sliders. Only 200 and 2,000 mg/L fructose were
+              measured. Ethanol jumps from 0 to 8%. Intermediate values depend
+              on model assumptions.
+            </p>
+          </div>
+          <div class="panel">
+            <small>Outer validation folds</small>
+            <h2>Residuals</h2>
+            <canvas
+              id="residual"
+              aria-label="Observed minus held-out prediction by prediction"
+            ></canvas>
+            <p id="detail"></p>
+            <p>
+              Above zero means underprediction. Select a point to inspect the
+              formulation. The table below provides every value.
+            </p>
+          </div>
+        </div>
+        <div class="panel" id="spectral"></div>
+        <div id="diagnostics"></div>
+      </section>
+    </main>
+  </body>
+</html>
