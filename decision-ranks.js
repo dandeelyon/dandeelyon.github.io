@@ -19,6 +19,18 @@ const CellarRanks = (() => {
     const points = terms.reduce((s, t) => s + Math.round(t.mark * 10), 0);
     return {
       name: name(alias),
+      ...(terms.every((t) => Number.isInteger(t.reference))
+        ? {
+            lift: Math.round(
+              (10 *
+                terms.reduce(
+                  (s, t) => s + Math.round(t.mark * 10) - t.reference,
+                  0,
+                )) /
+                terms.length,
+            ),
+          }
+        : {}),
       completed: terms.length,
       met: terms.filter((t) => t.met).length,
       average: Math.round((points * 10) / terms.length),

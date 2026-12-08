@@ -14,15 +14,30 @@
             "'": "&#39;",
           })[x],
       );
-  let db = { game: blank(), saves: [] },
+  const V = VintageWorld,
+    randomSeed = () =>
+      100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000),
+    offset = (g) => (g?.world ? 24 * (C.cycle(g) - 1) : 0),
+    date = (j) => W.date(j + offset(db.game)),
+    dateOptions = (a, b, v) =>
+      Array.from({ length: b - a }, (_, j) =>
+        opt(j + a, date(j + a), j + a === v),
+      ).join(""),
+    news = (g, m) => (g.world ? C.build(g).news[m] : C.briefing(m, g.seed)),
+    worldCopy = (g) =>
+      g.world ? { world: 1, root: g.root, carry: g.carry } : {};
+  let db = { game: V.fresh(randomSeed()), saves: [] },
     mode = "planner",
     panel = "Inbox",
     source = "planner",
     msg = "",
     persist = true,
     selected = -1;
+  let lastStored,
+    conflict = false;
   try {
-    db = JSON.parse(localStorage.getItem(storage)) || db;
+    lastStored = localStorage.getItem(storage);
+    db = JSON.parse(lastStored) || db;
   } catch {
     persist = false;
   }
@@ -38,6 +53,7 @@
       priority: "Sales priority",
       first: "Cellar priority",
       outsourcing: "Mobile slots",
+      preventive: "Preventive service · $6,000 once",
       repair: "Repair",
       hotel: "Accept hotel",
       line: "Expansion",
@@ -54,6 +70,7 @@
       price: "list $",
       tons: "June tons",
       cap: "auto limit",
+      spot: "spot bottles this month",
       batch: "batch",
     }))
       names[k + i] = w.short + " " + s;
@@ -61,6 +78,7 @@
   const options = {
     priority: ["Club", "Tasting room", "Wholesale"],
     first: wines.map((w) => w.short),
+    preventive: yn,
     repair: yn,
     hotel: yn,
     line: yn,
@@ -68,19 +86,20 @@
   function describe(d) {
     return (
       Object.entries(d.changes)
-        .map(
-          ([k, v]) =>
-            names[k] +
-            " · " +
-            (k.startsWith("batch") && v === -1
-              ? "Team schedule"
-              : (options[k]?.[v] ?? n(v))),
+        .map(([k, v]) =>
+          k === "initiative"
+            ? V.describe(v)
+            : names[k] +
+              " · " +
+              (k.startsWith("batch") && v === -1
+                ? "Team schedule"
+                : (options[k]?.[v] ?? n(v))),
         )
         .join("　") || "Carry forward the incoming policy"
     );
   }
   function model(g) {
-    let p = C.plan(g.history, null, g.seed, C.market(g)),
+    let p = C.build(g),
       rows = W.run(p, 24);
     return { p, rows, ...C.score(rows) };
   }
@@ -99,10 +118,7 @@
   function orders(g, base, orders, teams = {}) {
     const m = g.history.length,
       changes = { ...base.changes, ...teamChanges(m, teams) };
-    const rows = W.run(
-      C.plan(g.history, { changes }, g.seed, C.market(g)),
-      m + 2,
-    );
+    const rows = W.run(C.build(g, g.history, { changes }), m + 2);
     wines.forEach((_, i) => {
       const instruction = orders[i],
         key = "batch" + i;
@@ -132,7 +148,7 @@
     const d = g.draft;
     if (!d)
       return "<p>Choose a response above to brief your teams. You can accept their plan or adjust sales, cash, production and seasonal contracts.</p>";
-    const rows = W.run(C.plan(g.history, d, g.seed, C.market(g)), m + 2),
+    const rows = W.run(C.build(g, g.history, d), m + 2),
       r = rows[m];
     return (
       '<section class="cellar"><small>Cellar team · ' +
@@ -297,7 +313,10 @@
       [
         "Operations",
         "Stock, line capacity and priorities",
-        "Stock cover guides automatic bottling. Mobile capacity costs $2.75 per bottle used. Cellar priority determines which wine gets scarce processing capacity first.",
+        (db.game.world
+          ? "Spot bottles ship immediately and are invoiced next month. These purchases are additional to any event order. Opening cash of $200,000 or more can unlock preferred quotes. "
+          : "") +
+          "Stock cover guides automatic bottling. Mobile capacity costs $2.75 per bottle used. Cellar priority determines which wine gets scarce processing capacity first.",
         [
           [
             "cover",
@@ -322,7 +341,48 @@
               { outsourcing },
             ]),
           ],
-          ...(m >= 6 && m <= 8
+          ...(db.game.world
+            ? wines.map((w, i) => {
+                const q = V.quote(db.game, m, i);
+                return [
+                  "buy" + i,
+                  w.short +
+                    " · optional finished stock at " +
+                    money(q.price) +
+                    " each" +
+                    (q.abundant ? " · cash-backed preferred quote" : ""),
+                  [0, 300, 600, 1200].map((qty) => [
+                    qty
+                      ? n(qty) +
+                        " ready bottles · " +
+                        money(qty * q.price) +
+                        " due next month"
+                      : "No additional purchase",
+                    { ["spot" + i]: qty },
+                  ]),
+                ];
+              })
+            : []),
+          ...(db.game.world
+            ? [
+                [
+                  "maintenance",
+                  "Preventive maintenance this month",
+                  [
+                    ["Skip additional service", { preventive: 0 }],
+                    [
+                      "Service the line · $6,000 once, reduce future wear",
+                      { preventive: 1 },
+                    ],
+                  ],
+                ],
+              ]
+            : []),
+          ...((
+            db.game.world
+              ? W.shock(C.build(db.game), "failure", m) > 0
+              : m >= 6 && m <= 8
+          )
             ? [
                 [
                   "service",
@@ -334,7 +394,7 @@
                 ],
               ]
             : []),
-          ...(m >= 13
+          ...(db.game.world || m >= 13
             ? [
                 [
                   "expand",
@@ -399,7 +459,7 @@
   function teamsPanel(g, m) {
     const d = g.draft;
     if (!d) return "";
-    const policy = W.policy(C.plan(g.history, d, g.seed, C.market(g)), m);
+    const policy = W.policy(C.build(g, g.history, d), m);
     return (
       '<section class="teamDesk"><small>Department instructions · optional</small><h3>Brief your team</h3><p>Your team follows the selected response unless you give separate instructions. These take priority if you change your response. Policies carry forward until revised. Open Laboratory offers full controls in a separate plan.</p>' +
       departments(m)
@@ -425,7 +485,7 @@
                     ...new Set(choices.flatMap(([, v]) => Object.keys(v))),
                   ];
                 const values = Object.fromEntries(
-                  keys.map((k) => [k, policy[k]]),
+                  keys.map((k) => [k, d.changes[k] ?? policy[k] ?? 0]),
                 );
                 return (
                   "<label>" +
@@ -479,6 +539,45 @@
     $(id).focus({ preventScroll: true });
     window.scrollBy(0, $(id).getBoundingClientRect().top - old);
   }
+  function kickoff() {
+    return (
+      '<div class="codeEntry"><label>Play a shared starting vintage<input id="vintageCode" placeholder="SC1-123456" maxlength="10" autocomplete="off"></label>' +
+      button("Play this code", "enterCode") +
+      '<p id="codeError" role="status">A code recreates the first contract. Later conditions also depend on your decisions.</p></div>'
+    );
+  }
+  function worldPanel(g, v) {
+    if (!g.world)
+      return (
+        '<div class="worldBar"><b>Classic rules · your saved game is unchanged</b>' +
+        button("Try a dynamic vintage", "restart", true) +
+        "</div>"
+      );
+    const r = v.p.relationships,
+      m = g.history.length;
+    return (
+      '<div class="worldBar"><b>Dynamic career · ' +
+      V.code(g) +
+      "</b>" +
+      '<a href="#vintage-' +
+      V.code(g) +
+      '" title="Copy this link to invite a friend">Shared vintage link</a>' +
+      button("New vintage or enter code", "restart") +
+      '</div><details class="worldNotes"><summary>Winery history and outlook · ' +
+      (m === 18 ? V.climate(g)[0] : "what management knows") +
+      "</summary><p>Share " +
+      V.code(g) +
+      " to start friends with the same external draws. Decisions affect eligibility, operating risks and the business inherited at renewal. Replay keeps those draws fixed. New careers get a different code.</p><p>Relationship indicators run from 0 to 100. Strong service builds buyer trust and hotel opportunities. Deep discounts can erode the brand. Delaying supplier payments can raise June quotes. More equipment wear increases outage risk.</p><p><b>Buyer trust " +
+      Math.round(r.trust) +
+      " · Brand " +
+      Math.round(r.brand) +
+      " · Supplier standing " +
+      Math.round(r.supplier) +
+      " · Line wear " +
+      Math.round(r.wear) +
+      "</b></p><p>Forecasts include announced changes only. Each renewal advances through the projected six-month handover. Your next opening inherits the December ledger, policy and relationships. The first budget is the incoming policy before your first decision. Forecast ranges are illustrative sensitivities. All probabilities are fictional.</p></details>"
+    );
+  }
   function playAgain() {
     const g = db.game,
       m = g.history.length,
@@ -493,10 +592,12 @@
         ? " Saves stay in this browser."
         : " Storage is unavailable. Saves last only for this session.") +
       "</p>" +
-      button("Restart this vintage", "same", true) +
+      button("Start a dynamic career", "shuffle", true) +
+      button("Restart this vintage", "same") +
       "<p>Replay this contract from January with the same conditions and pay. Earlier contracts stay on your record.</p>" +
-      button("Start a new career · new vintage", "shuffle") +
-      "<p>Return to contract one with a new market and harvest. Your existing career stays in Strategies.</p>" +
+      kickoff() +
+      button("Play the original classic vintage", "new") +
+      "<p>Classic mode uses the original fixed event calendar. Switching saves this run in Strategies.</p>" +
       (m
         ? '<label>Or return to a closed month<select id="restartMonth">' +
           dateOptions(0, m, m - 1) +
@@ -520,14 +621,14 @@
               `<div class="item"><div class="bar"><b>${label}</b><span>${[pct, money, pct, (x) => x.toFixed(2) + "×", money][i](value)}　<b>${(points / 5).toFixed(1)} / 20</b></span></div>${meter(points / 100)}<p>${rule}</p></div>`,
           ),
         ) +
-        `<p>Resilience displays handover net cash. Handover fill ${pct(v.h.fill)} · peak bridge ${money(v.h.peak)}. July–December 2028 always remains a projection under inherited policies. Supply aging beyond December has only partial impact here.</p>`,
+        `<p>Resilience displays handover net cash. Handover fill ${pct(v.h.fill)} · peak bridge ${money(v.h.peak)}. The six-month handover projects inherited policies. Supply aging beyond December has only partial impact here.</p>`,
     );
   }
   function ledger(v, m) {
     return (
       card(
         "Operating record",
-        `<p>Through June 2028, followed by six handover months. Forecasts use committed policy and announcements received so far. Pending decisions are excluded.</p>` +
+        `<p>Through ${date(17)}, followed by six handover months. Forecasts use committed policy and announcements received so far. Pending decisions are excluded.</p>` +
           table(
             [
               "Month",
@@ -643,7 +744,11 @@
     seriesKey = "1:closing",
     traceMonth = -1;
   const seasonName = (g) =>
-    (g.seed ? "Vintage " + g.seed : "Original vintage") +
+    (g.world
+      ? V.code(g)
+      : g.seed
+        ? "Classic vintage " + g.seed
+        : "Original vintage") +
     (C.cycle(g) > 1 ? " · Contract " + C.cycle(g) : "");
   const statusNames = ["Stable", "Watch", "Under pressure"];
   const rules = (g) =>
@@ -668,9 +773,9 @@
       " bonus for meeting every target · " +
       c.months +
       " months of severance if dismissed. Compensation is paid by the parent company, outside the winery ledger.</p>" +
-      "<p>Each appointment uses the same 18-month planning calendar and opening balance sheet. Your compensation and career record carry forward. This assignment has " +
-      Math.round(C.market(g) * 100) +
-      "% of the original customer demand before pricing and market events.</p>" +
+      (g.world
+        ? "<p>One winery across contracts. At renewal the six projected handover months run under your outgoing policy. Their December balances, inventory, equipment and operating policy become your January opening. Service history also affects negotiations.</p>"
+        : "<p>Classic appointments reset the winery and carry forward compensation and career history.</p>") +
       (g.record?.length
         ? table(
             ["Contract", "Target", "Score", "Medal", "Pay"],
@@ -725,12 +830,17 @@
       r.mark.toFixed(1) +
       " · " +
       (r.mark - r.target).toFixed(1) +
-      " points above your contract target</span></div>";
+      " points above your contract target</span></div>" +
+      (g.world
+        ? "<p>The committee also weighs buyer trust (" +
+          Math.round(C.build(g).relationships.trust) +
+          "/100) and distributions to owners this term. A larger request still raises dismissal risk.</p>"
+        : "");
     $("sendCounter").textContent =
       "Submit counteroffer · " + risk.toFixed(1) + "% risk";
   }
   function negotiateForm() {
-    return '<form id="bargain"><h3>Make one counteroffer</h3><p>You can sign the original offer above with zero negotiation risk. Moving the slider is safe. Only submitting calls a vote.</p><label>What do you want?<select name="request"><option value="1">Higher guaranteed salary</option><option value="2">Larger performance bonus</option><option value="3">More severance protection</option></select></label><label>Size of request · <output id="askSize"></output><input name="size" type="range" min="1" max="10" step="1" value="3"></label><div class="askScale"><span>Modest</span><span>Test their patience</span></div><div id="askPreview" aria-live="polite"></div><p><b>One vote.</b> If accepted, you can sign either package. If rejected, both offers disappear and your employment ends. Only your existing contract pays out.</p><details><summary>How the board weighs the request</summary><p>A higher score and a wider margin above target improve your leverage. Larger requests raise the odds of dismissal. At the same slider position, guaranteed salary draws the most resistance, then severance, then a conditional bonus. The odds are fictional game rules. The same vintage and contract reuse the same board draw in this browser.</p></details><button type="button" id="sendCounter" data-d="submitCounter"></button></form>';
+    return '<form id="bargain"><h3>Make one counteroffer</h3><p>You can sign the original offer above with zero negotiation risk. Moving the slider is safe. Only submitting calls a vote.</p><label>What do you want?<select name="request"><option value="1">Higher guaranteed salary</option><option value="2">Larger performance bonus</option><option value="3">More severance protection</option></select></label><label>Size of request · <output id="askSize"></output><input name="size" type="range" min="1" max="10" step="1" value="3"></label><div class="askScale"><span>Modest</span><span>Test their patience</span></div><div id="askPreview" aria-live="polite"></div><p><b>One vote.</b> If accepted, you can sign either package. If rejected, both offers disappear and your employment ends. Only your existing contract pays out.</p><details><summary>How the board weighs the request</summary><p>A higher score and a wider margin above target improve your leverage. Larger requests raise the odds of dismissal. At the same slider position, guaranteed salary draws the most resistance, then severance, then a conditional bonus. The odds are fictional game rules. A dynamic vintage fixes the board draw across players. Classic votes stay fixed in this browser.</p></details><button type="button" id="sendCounter" data-d="submitCounter"></button></form>';
   }
   $("seasonResult").addEventListener("input", (e) => {
     if (e.target.closest("#bargain")) bargaining(db.game, activeReview);
@@ -777,9 +887,13 @@
       next +
       '</small><h2 id="awardTitle">We’d like you to stay.</h2><p>“Your outstanding performance has given us every confidence in raising your target.”</p><p><b>' +
       C.targets[next - 1] +
-      " points required.</b> The profit, fulfillment and debt conditions still apply. Your next 18-month assignment starts with a fresh ledger, new events and " +
-      Math.round(C.markets[next - 1] * 100) +
-      "% of original base demand.</p>" +
+      " points required.</b> The profit, fulfillment and debt conditions still apply. " +
+      (g.world
+        ? "The winery carries forward from the projected December handover. You inherit its stock, obligations, equipment and relationships."
+        : "Classic contracts start with a fresh ledger at " +
+          Math.round(C.markets[next - 1] * 100) +
+          "% of original demand.") +
+      "</p>" +
       terms(0) +
       (g.counter
         ? (g.vote
@@ -836,7 +950,11 @@
       "<small>Contract " +
       r.term +
       " · " +
-      (g.seed ? "Vintage " + g.seed : "Original vintage") +
+      (g.world
+        ? V.code(g)
+        : g.seed
+          ? "Classic vintage " + g.seed
+          : "Original vintage") +
       " · " +
       (medal ? r.tier : "No medal") +
       (dialog ? '</small><h2 id="awardTitle">' : "</small><h2>") +
@@ -983,7 +1101,7 @@
         "Win the board’s mandate",
         '<p class="brief">' +
           rules(db.game) +
-          "</p><p>Bronze starts at 60, silver at 80 and gold at 90, provided every condition is met. The final score is rounded to one decimal. The handover projects July through December 2028 under the policies you leave behind.</p>" +
+          "</p><p>Bronze starts at 60, silver at 80 and gold at 90, provided every condition is met. The final score is rounded to one decimal. The handover projects July through December under the policies you leave behind.</p>" +
           (m
             ? "<p>Through " +
               date(m - 1) +
@@ -1033,7 +1151,8 @@
   const boardURL =
       "https://synthetic-cellars-top-ten.dandeelyon.workers.dev/scores",
     identityKey = "synthetic.cellars.board.v1";
-  let requestNumber = 0;
+  let requestNumber = 0,
+    dynamicBoard = false;
   function ownerKey() {
     let key = localStorage.getItem(identityKey);
     if (!key) {
@@ -1056,17 +1175,30 @@
     x.completed +
     " targets met</span><span>" +
     (x.average / 100).toFixed(2) +
-    " average</span><span>" +
+    " average</span>" +
+    (Number.isFinite(x.lift)
+      ? "<span>" + signed(x.lift / 100, n) + " vs inherited policy</span>"
+      : "") +
+    "<span>" +
     money(x.paid) +
     " earned</span>";
   async function rankDialog(payload = null) {
     const d = $("rankDialog"),
       ticket = ++requestNumber,
-      terms = finishedTerms();
+      terms = dynamicBoard === !!db.game.world ? finishedTerms() : [];
     const title =
       '<div class="bar"><small>Synthetic Cellars · Worldwide</small>' +
       button("Close", "closeRanks") +
-      '</div><h2 id="rankTitle">Top 10 general managers</h2>';
+      '</div><h2 id="rankTitle">' +
+      (dynamicBoard ? "Dynamic" : "Classic") +
+      " · Top 10 general managers</h2>" +
+      button(
+        dynamicBoard ? "View classic standings" : "View dynamic standings",
+        "switchBoard",
+      ) +
+      (dynamicBoard
+        ? "<p>After targets met and contracts completed, we compare average points gained over a replay with the inherited policy and no new orders. Each replay starts with your actual opening ledger and the same external draws. This adjusts for starting conditions, though difficulty can still vary.</p>"
+        : "");
     if (!d.open) {
       d.innerHTML = title + "<p>Checking the board minutes…</p>";
       d.showModal();
@@ -1077,19 +1209,22 @@
         if (!payload && localStorage.getItem(identityKey))
           payload = { view: true, token: ownerKey() };
       } catch {}
-      const res = await fetch(boardURL, {
-        method: payload ? "POST" : "GET",
-        ...(payload
-          ? {
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            }
-          : {}),
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        cache: "no-store",
-        signal: AbortSignal.timeout(10000),
-      });
+      const res = await fetch(
+        boardURL + (dynamicBoard ? "?division=dynamic" : ""),
+        {
+          method: payload ? "POST" : "GET",
+          ...(payload
+            ? {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              }
+            : {}),
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000),
+        },
+      );
       const data = await res.json();
       if (ticket !== requestNumber) return;
       if (!res.ok || !Array.isArray(data.entries))
@@ -1098,7 +1233,7 @@
         payload?.name || data.entries.find((x) => x.mine)?.name || "";
       d.innerHTML =
         title +
-        '<p>The board remembers your best career. Even after changing the locks.</p><p role="status">' +
+        '<p>The board remembers your best career in this division. Even after changing the locks.</p><p role="status">' +
         esc(data.message || "") +
         "</p>" +
         (data.entries.length
@@ -1129,8 +1264,10 @@
             '</div><label>First name only<input name="alias" maxlength="24" required autocomplete="off" placeholder="First name" value="' +
             esc(alias) +
             '"></label><p>Posting shares your first name and game results with visitors. Your decisions and saves stay in this browser.</p><button class="primary">Post my score publicly</button></form>'
-          : "<p>Complete a contract to enter, or resume a finished game in Strategies.</p>") +
-        "<p>Ranked by targets met, contracts completed, average board score and personal game earnings, in that order. One best entry per browser profile. Earlier entries win exact ties.</p><details><summary>Privacy and fair play</summary><p>This is an honor board. Scores come from the player’s browser and identities are not verified. Only the ten leading entries are retained on the board. Posting sends your first name, contract scores, targets met, game pay and a random editing key to the leaderboard service on Cloudflare. The service stores a hash of the key. Keep this browser profile to update or remove your entry. Clearing site data loses that access.</p></details>" +
+          : "<p>Complete a contract in this division to enter, or resume a finished game in Strategies.</p>") +
+        "<p>Ranked by targets met, contracts completed, " +
+        (dynamicBoard ? "average gain over inherited policy, " : "") +
+        "average board score and personal game earnings, in that order. One best entry per browser profile. Earlier entries win exact ties.</p><details><summary>Privacy and fair play</summary><p>This is an honor board. Scores come from the player’s browser and identities are not verified. Each division keeps its own ten leading entries. Posting sends your first name, contract scores, dynamic reference scores where applicable, targets met, game pay and a random editing key to the leaderboard service on Cloudflare. The service stores a hash of the key. Keep this browser profile to update or remove your entry. Clearing site data loses that access.</p></details>" +
         button("Refresh standings", "ranks");
       d.scrollTop = 0;
     } catch (err) {
@@ -1163,6 +1300,7 @@
         token,
         terms: finishedTerms().map((r) => ({
           score: Math.round(r.mark * 10),
+          reference: r.reference,
           met: r.met,
           paid: r.paid,
         })),
@@ -1238,7 +1376,14 @@
     alternative;
   function comparison(g, i) {
     if (i === -1) return null;
-    let key = JSON.stringify([g.seed, C.market(g), g.history, i]);
+    let key = JSON.stringify([
+      g.world,
+      g.carry,
+      g.seed,
+      C.market(g),
+      g.history,
+      i,
+    ]);
     if (key !== cacheKey) {
       const history = g.history.slice();
       const hold = { label: "Carry forward", changes: {} };
@@ -1882,6 +2027,16 @@
           })
           .join("") +
         "</tbody></table></div>" +
+        (r.dividend
+          ? "<p>Financing cash includes a " +
+            money(r.dividend) +
+            " shareholder distribution. It reduces equity without changing profit.</p>"
+          : "") +
+        (r.writeoff
+          ? "<p>Overhead includes a " +
+            money(r.writeoff) +
+            " noncash receivables write-off. Collections exclude that balance.</p>"
+          : "") +
         (compare === altRow && altRow
           ? "<p>Open Monthly trend to change the decision used for the gold comparison.</p>"
           : "") +
@@ -1942,6 +2097,8 @@
     memo = {};
   function cached(g, key, fn) {
     const id = JSON.stringify([
+      g.world,
+      g.carry,
       g.seed,
       C.cycle(g),
       g.history.map((d) => [d.label, d.changes]),
@@ -2015,10 +2172,18 @@
       );
     const fmt = lens === "service" ? (x) => n(x) + "%" : short,
       delta = (x) => (lens === "service" ? n(x) + " pp" : money(x));
+    const rolling = a.map((x, j) =>
+      j < m
+        ? L.series(
+            cached(g, "pre" + j, () => L.run(g, g.history.slice(0, j))),
+            lens,
+          )[j]
+        : x,
+    );
     const diff = a[i] - b[i],
       actual = i < m,
-      lo = Math.min(...a, ...b, lens === "service" ? 90 : 0),
-      hi = Math.max(...a, ...b, lens === "service" ? 100 : 100),
+      lo = Math.min(...a, ...b, ...rolling, lens === "service" ? 90 : 0),
+      hi = Math.max(...a, ...b, ...rolling, lens === "service" ? 100 : 100),
       range = hi - lo || 1;
     function svg(w) {
       const X = (j) => 62 + (j * (w - 78)) / 17,
@@ -2060,7 +2225,18 @@
         (w - 16) +
         '" stroke="#fff" opacity=".55"/>' +
         line(b, 0, 17, "#ffc680", "7 5") +
-        line(a, Math.max(0, m - 1), 17, "#74dcd7", "2 5") +
+        line(rolling, 0, 17, "#b8b7ff", "3 4") +
+        a
+          .slice(0, Math.min(18, m + 1))
+          .map(
+            (_, j) =>
+              '<path d="M' +
+              X(j) +
+              ' 7v6" stroke="' +
+              (j === i ? "#fff" : "#b29b78") +
+              '" stroke-width="3"/>',
+          )
+          .join("") +
         line(a, 0, m - 2, "#74eee3", "none") +
         (m > 1
           ? `<path class="lcNew" pathLength="1" stroke-dasharray="1 1" stroke="#74eee3" stroke-width="3" d="M${X(m - 2)} ${Y(a[m - 2])} L${X(m - 1)} ${Y(a[m - 1])}"/>`
@@ -2110,7 +2286,9 @@
               date(j) +
               " · " +
               fmt(a[j]) +
-              " / opening " +
+              " / forecast " +
+              fmt(rolling[j]) +
+              " / budget " +
               fmt(b[j]) +
               "</title></rect>",
           )
@@ -2136,11 +2314,21 @@
       (diff === 0
         ? "Level with"
         : delta(Math.abs(diff)) + (diff > 0 ? " above" : " below")) +
-      ' opening forecast</span><div class="lcLegend">━ Closed　┈ Outlook　<span>– – Opening forecast · ' +
+      ' opening budget</span><div class="lcLegend">━ Actual　<b style="color:#c6c5ff">··· Rolling forecast · ' +
+      exact(rolling[i]) +
+      "</b>　<span>– – Opening budget · " +
       exact(b[i]) +
       "</span></div>" +
       svg(650) +
       svg(330) +
+      (i <= m
+        ? '<p class="eventCaption"><b>' +
+          esc((g.world ? v.p.news[i] : C.briefing(i, g.seed))[1]) +
+          "</b> · " +
+          (i < m ? esc(g.history[i].label) : "Decision pending") +
+          "</p>"
+        : "") +
+      '<details class="plotHelp"><summary>Read the forecast and event marks</summary><p>Select a month on the chart or below. Each tick marks an announced decision. The budget stays fixed. For closed months the rolling line shows the forecast just before that decision. Future months use the latest committed policy. New events enter only when announced.</p></details>' +
       '<div class="bar"><label>Inspect month <select id="lcMonth">' +
       a
         .map((_, j) =>
@@ -2164,9 +2352,7 @@
       for (let j = 0; j < i; j++) {
         const history = g.history.slice(0, i + 1);
         history[j] = { changes: {} };
-        const other = W.run(C.plan(history, null, g.seed, C.market(g)), i + 1)[
-          i
-        ];
+        const other = W.run(C.build(g, history), i + 1)[i];
         const delta = v.rows[i].profit - other.profit;
         if (delta && (!best || Math.abs(delta) > Math.abs(best.delta)))
           best = { j, delta };
@@ -2192,7 +2378,8 @@
     if (i >= m)
       return "<p>This outlook includes announced events and assumes you keep the incoming policy. Pending choices enter when you close. The opening forecast stays fixed so you can see how the vintage unfolds.</p>";
     const r = v.rows[i],
-      alt = cached(g, "omit" + i, () => L.omit(g, i))[i],
+      replay = cached(g, "omit" + i, () => L.omit(g, i)),
+      alt = replay[i],
       pre = cached(g, "pre" + i, () => L.run(g, g.history.slice(0, i)))[i];
     const diff = r.profit - alt.profit,
       change = r.profit - pre.profit;
@@ -2220,6 +2407,18 @@
       "</b> bottles and closing cash by <b>" +
       signed(r.b.cash - alt.b.cash) +
       "</b>.</p>" +
+      (i + 1 < m
+        ? "<p><b>Later impact through " +
+          date(m - 1) +
+          "</b> · " +
+          signed(
+            sum(v.rows.slice(i + 1, m), (x) => x.profit) -
+              sum(replay.slice(i + 1, m), (x) => x.profit),
+          ) +
+          " in additional earnings after the decision month, keeping later instructions fixed. " +
+          button("Inspect the replay", "traceLearn/" + i) +
+          "</p>"
+        : "") +
       delayed(g, v, i) +
       "<details><summary>Explain the earnings gap</summary><p>The opening line is January’s original plan. The incoming forecast uses everything known just before this decision. Both can differ from the close.</p><p>Incoming monthly forecast " +
       money(pre.profit) +
@@ -2309,6 +2508,75 @@
         "Scorecard",
       ],
     ].sort((a, b) => b[0] - a[0]);
+    if (g.world) {
+      const rel = v.p.relationships,
+        low = Math.min(...ahead.map((z) => z.b.cash - z.b.bridge)),
+        room = r.capacity - r.inside;
+      const perspectives = {
+        CFO: [
+          "I want room for a late payment. Our lowest projected three-month cash cushion is " +
+            money(low) +
+            ".",
+          "Before we borrow, compare " +
+            money(r.b.ar) +
+            " outstanding with " +
+            money(r.b.ap) +
+            " owed at month end.",
+        ],
+        "Sales director": [
+          "I’m protecting repeat orders. Buyer trust is " +
+            Math.round(rel.trust) +
+            "/100. We could miss " +
+            n(lost) +
+            " bottles in three months.",
+          "I see " +
+            n(r.demand) +
+            " bottles of demand this month. Test a range of roughly " +
+            n(Math.round(0.92 * r.demand)) +
+            "–" +
+            n(Math.round(1.08 * r.demand)) +
+            " before relying on that volume. This is a sensitivity range.",
+        ],
+        Winemaker: [
+          "I’m watching " +
+            wines[p.i].short +
+            ". We expect " +
+            n(p.fg) +
+            " ready at close and " +
+            n(p.wait) +
+            " awaiting release. Check the vintage mix before discounting.",
+          "I can’t ship bulk wine. " +
+            wines[p.i].short +
+            " has " +
+            n(Math.floor(p.mature / 780)) +
+            " mature bottle equivalents at close. What can we release in time?",
+        ],
+        Operations: [
+          "Line wear is " +
+            Math.round(rel.wear) +
+            "/100. Service costs cash now. An outage could cost us a release window.",
+          "We project " +
+            n(room) +
+            " unused line slots and " +
+            n(r.outside) +
+            " mobile bottles. Check whether equipment or available wine limits output.",
+        ],
+        "Board chair": [
+          flags
+            ? "I see " +
+              flags +
+              " renewal conditions at risk. Which one will take longest to repair?"
+            : "The current outlook clears our targets. What would break it?",
+          "I’ll judge the December handover too. The projected emergency balance peaks at " +
+            money(v.h.peak) +
+            " after your term.",
+        ],
+      };
+      for (const x of voices) {
+        x[2] = perspectives[x[1]][V.draw(g.seed, m, x[1]) < 0.5 ? 0 : 1];
+        if (x[1] === "Winemaker") x[3] = "COGS";
+      }
+    }
     const voice = ([, who, t, link]) =>
       "<p><b>" +
       who +
@@ -2333,7 +2601,7 @@
       '<section id="learning" tabindex="-1">' +
       (m < 18
         ? '<div class="bar lcNext"><b>' +
-          esc(C.briefing(m, g.seed)[1]) +
+          esc(news(g, m)[1]) +
           "</b>" +
           button("Make " + date(m) + " decision ↓", "nextBrief", true) +
           "</div>"
@@ -2394,6 +2662,13 @@
       button("Close", "closeLearn") +
       '</div><h2 id="reviewTitle">What moved the result?</h2>' +
       targetsView(g, v) +
+      (g.world
+        ? "<p><b>" +
+          V.climate(g)[0] +
+          "</b> · " +
+          signed((Math.round(v.total * 10) - C.reference(g)) / 10, n) +
+          " board points versus keeping the incoming policy throughout the same vintage.</p>"
+        : "") +
       "<p>Board score " +
       signed(Math.round(v.total * 10) / 10 - C.target(g), n) +
       " points versus target · " +
@@ -2408,7 +2683,7 @@
         : "") +
       "</p>" +
       recognition(g, v) +
-      "<p>Each comparison reruns this vintage without one month’s instructions. The incoming policy continues, later explicit orders stay fixed and inherited settings can change. Differences overlap. Do not add them together.</p>" +
+      "<p>Each comparison reruns this vintage without one month’s instructions. The incoming policy continues, later explicit orders stay fixed and inherited settings can change. The same external draws apply, but eligibility and risk can change. Later instructions are replayed as recorded, even if a different manager might have responded differently. Differences overlap. Do not add them together.</p>" +
       (best.points > 0.004
         ? "<h3>Largest lift to your board score</h3>" + line(best)
         : "<p>No single month lifted the score by 0.01 points or more against unchanged policy.</p>") +
@@ -2449,7 +2724,7 @@
         financials(g, v, m, false) +
         scorecard(v, m)
       );
-    const [from, title, body, , ...choices] = C.briefing(m, g.seed),
+    const [from, title, body, , ...choices] = news(g, m),
       x = v.rows[m],
       last = v.rows[m - 1];
     let lastClose = last
@@ -2513,7 +2788,7 @@
           '</small><p class="brief">' +
           body +
           '</p><div class="question"><b>Before you decide</b><p>' +
-          questions[m] +
+          (g.world ? V.questions[news(g, m)[3]] : questions[m]) +
           "</p>" +
           button("View trend", "trend") +
           button("Inspect financial statements", "panel/Finance") +
@@ -2530,7 +2805,17 @@
                 '"><b>' +
                 s +
                 "</b><span>" +
-                describe({ changes: a }) +
+                (g.world && a.initiative
+                  ? esc(
+                      m % 12 === 5
+                        ? "June commitment · change the mix under Growers."
+                        : a.preventive
+                          ? "Service decision"
+                          : Object.keys(a).length > 1
+                            ? "Operating policy · review team overrides below."
+                            : "One-time decision · effects may continue.",
+                    )
+                  : describe({ changes: a })) +
                 "</span></button>" +
                 (g.draft?.id === i
                   ? '<div class="row nextSteps">' +
@@ -2636,7 +2921,9 @@
         k = Math.min(m, other.history.length),
         same =
           (g.seed || 0) === (other.seed || 0) &&
-          C.market(g) === C.market(other);
+          C.market(g) === C.market(other) &&
+          g.world === other.world &&
+          JSON.stringify(g.carry) === JSON.stringify(other.carry);
       compare =
         '<label>Compare your current run with<select id="compareSave">' +
         list.map(([z, i]) => opt(i, label(z, i), i === idx)).join("") +
@@ -2774,7 +3061,15 @@
       return;
     }
     try {
-      localStorage.setItem(storage, JSON.stringify(db));
+      if (localStorage.getItem(storage) !== lastStored) {
+        conflict = true;
+        persist = false;
+      } else if (!conflict) {
+        const value = JSON.stringify(db);
+        localStorage.setItem(storage, value);
+        lastStored = value;
+        persist = true;
+      }
     } catch {
       persist = false;
     }
@@ -2789,11 +3084,14 @@
       " of 18 closed / " +
       (m === 18 ? "Handover" : date(m)) +
       '</small><span class="note">' +
-      (persist
-        ? "Saved in this browser"
-        : "Storage unavailable · session only") +
+      (conflict
+        ? "Another tab changed this career. Reload to use its save. Further moves here are session only."
+        : persist
+          ? "Saved in this browser"
+          : "Storage unavailable · session only") +
       "</span></div>" +
       meter(m / 18) +
+      worldPanel(g, v) +
       careerPanel(g) +
       '<div class="row sub">' +
       join(
@@ -2827,6 +3125,7 @@
             v.rows,
             period < 0 ? Math.max(0, m - 1) : period,
             true,
+            offset(g),
           ) + button("View financial statements", "panel/Finance"),
         Scorecard: () => (m === 18 ? scorecard(v, m) : mandate(v, m)),
         Ledger: () => ledger(v, m),
@@ -2965,7 +3264,13 @@
       ].includes(a)
     )
       inspect = -1;
+    if (a === "switchBoard") {
+      dynamicBoard = !dynamicBoard;
+      rankDialog();
+      return;
+    }
     if (a === "ranks") {
+      if (!$("rankDialog").open) dynamicBoard = !!g.world;
       rankDialog();
       return;
     }
@@ -2988,6 +3293,17 @@
       $("finalOrders").focus();
       $("finalOrders").scrollIntoView({ block: "center" });
       return;
+    }
+    let chosenSeed;
+    if (a === "enterCode") {
+      chosenSeed = V.parse($("vintageCode").value);
+      if (!chosenSeed) {
+        $("codeError").textContent =
+          "Enter SC1 followed by a dash and six digits, starting with 1–9.";
+        return;
+      }
+      a = "shuffle";
+      inspect = -1;
     }
     if (a === "restart") {
       playAgain();
@@ -3012,11 +3328,13 @@
     if (a === "submitCounter") {
       const form = $("bargain");
       if (!form || g.counter || m !== 18) return;
-      const key = C.cycle(g) + "-" + (g.seed || 0);
+      const key =
+        (g.world ? "dynamic-" : "") + C.cycle(g) + "-" + (g.seed || 0);
       db.boardDraws ??= {};
       if (db.boardDraws[key] === undefined)
-        db.boardDraws[key] =
-          crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+        db.boardDraws[key] = g.world
+          ? V.draw(g.seed, C.cycle(g), "board-vote")
+          : crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
       db.game = C.vote(
         g,
         model(g).rows,
@@ -3054,9 +3372,10 @@
         C.cycle(next) +
         " signed. Annual pay " +
         money(next.contract.salary) +
-        ". Base demand is " +
-        Math.round(C.market(next) * 100) +
-        "% of the original market. Previous run saved in Strategies.";
+        (next.world
+          ? ". Your winery continues from the December handover."
+          : ". A new classic assignment begins.") +
+        " Previous run saved in Strategies.";
       show();
       $("modes").scrollIntoView();
       return;
@@ -3130,7 +3449,7 @@
         statementTab = +seriesKey.split(":")[0];
     }
     if (a === "pick") {
-      let [label, changes] = C.briefs[m][4 + Number(k)] || [
+      let [label, changes] = news(g, m)[4 + Number(k)] || [
         "Continue current policy",
         {},
       ];
@@ -3160,12 +3479,11 @@
       job++;
       busy = false;
       result = null;
-      let nextSeed = g.seed || 0;
-      const used = new Set(db.saves.map((s) => s.game.seed || 0));
-      do {
-        nextSeed = ((nextSeed + 7919) % 999983) + 1;
-      } while (used.has(nextSeed) && used.size < 999983);
-      msg = "Previous run saved in Strategies.";
+      let nextSeed = chosenSeed || randomSeed();
+      while (!chosenSeed && nextSeed === g.root) nextSeed = randomSeed();
+      msg = persist
+        ? "Previous run saved in Strategies."
+        : "Previous run is available in Strategies for this session only.";
       selected = period = traceMonth = -1;
       seriesKey = defaultSeries(1);
       statementTab = 1;
@@ -3174,21 +3492,28 @@
       db.game =
         a === "resume"
           ? clone(db.saves[k].game)
-          : ["new", "same", "shuffle"].includes(a)
-            ? {
-                ...blank(),
-                ...(a === "same"
-                  ? { record: g.record, contract: g.contract }
-                  : {}),
-                seed: a === "shuffle" ? nextSeed : a === "same" ? g.seed : 0,
-              }
-            : {
-                seed: g.seed,
-                record: g.record,
-                contract: g.contract,
-                history: g.history.slice(0, rewindAt),
-                draft: clone(g.history[rewindAt]),
-              };
+          : a === "shuffle"
+            ? V.fresh(nextSeed)
+            : ["new", "same"].includes(a)
+              ? {
+                  ...blank(),
+                  ...(a === "same"
+                    ? {
+                        ...worldCopy(g),
+                        record: g.record,
+                        contract: g.contract,
+                      }
+                    : {}),
+                  seed: a === "shuffle" ? nextSeed : a === "same" ? g.seed : 0,
+                }
+              : {
+                  ...worldCopy(g),
+                  seed: g.seed,
+                  record: g.record,
+                  contract: g.contract,
+                  history: g.history.slice(0, rewindAt),
+                  draft: clone(g.history[rewindAt]),
+                };
       panel = "Inbox";
     }
     if (a === "delete" && confirm("Delete this saved strategy?")) {
@@ -3291,7 +3616,7 @@
       };
     let hand = source === "handover" || m === 18;
     return {
-      p: C.plan(g.history, null, g.seed, C.market(g)),
+      p: C.build(g),
       begin: hand ? 18 : 0,
       end: hand ? 24 : 18,
       title: hand ? "Challenge handover" : "Winery game",
@@ -3305,7 +3630,7 @@
         "Monte Carlo simulation",
         `<p>Stress the current policy across many possible futures. Use the same seed and starting month to compare strategies under identical draws.</p><form id="riskForm"><label>Operating plan <select id="riskSource" ${busy ? "disabled" : ""}>${opt("planner", "Open Laboratory", source === "planner") + opt("challenge", db.game.history.length === 18 ? "Completed challenge · handover only" : "Challenge · remaining decisions held", source === "challenge") + opt("handover", "Challenge · six-month handover", source === "handover")}</select></label><p>${date(z.begin)}–${date(z.end - 1)} · ${z.p.actual.length} previously closed months are fixed. ${source === "planner" ? "Uses the working plan." : "Uses committed policy and announced events only. Drafts are excluded. Handover simulations also run all intervening months."}</p><fieldset ${busy ? "disabled" : ""}>${fields(num("count", settings.count, 50, 3000, "Trials"), num("seed", settings.seed, 0, 2147483647, "Random seed"), num("demand", settings.demand, 0, 50, "Demand CV %"), num("yield", settings.yield, 0, 50, "Yield CV %"), num("cost", settings.cost, 0, 50, "Input cost CV %"))}</fieldset>${busy ? button("Cancel run", "cancelRisk") : `<button class="primary">Run simulation</button>`}<span id="progress" role="status">${busy ? progress + " trials complete" : esc(err)}</span></form>`,
       ) +
-      `<details><summary>Assumptions and risk definitions</summary><p>CV is standard deviation divided by mean. Multipliers are synthetic mean-one lognormal draws. A shared monthly demand shock affects all noncontract orders after bottling is scheduled. Its underlying normal shock has 0.65 monthly persistence. Hotel quantities stay fixed. Production responds to available stock. Future order forecasts retain the selected policy and learning from closed months.</p><p>Independent calendar-year shocks affect usable yield across wines and the cost of new fruit contracts, conversion and packaging. Signed prices and opening inventory costs stay fixed. A partial first year draws fresh factors for open activity. A factor has no effect if its transaction does not occur in the simulated window.</p><p>Each path uses the monthly operating engine and its reconciliation checks. No new discretionary decisions are made. Loss refers to total period earnings below zero. Reserve risk counts any open month ending below its selected reserve. Shortfall means new emergency funding after available revolving credit and planned financing. The bridge keeps reported cash nonnegative. Existing balances alone do not count as new funding. Handover risk counts only July–December 2028, including the effects of earlier months.</p><p>Percentiles interpolate sorted trials. Monthly bands are pointwise. The worst 5% mean uses the lowest rounded-up 5% of earnings observations. Frequencies are conditional simulation estimates with sampling error. Zero observed events does not rule out risk.</p></details>` +
+      `<details><summary>Assumptions and risk definitions</summary><p>CV is standard deviation divided by mean. Multipliers are synthetic mean-one lognormal draws. A shared monthly demand shock affects all noncontract orders after bottling is scheduled. Its underlying normal shock has 0.65 monthly persistence. Hotel quantities stay fixed. Production responds to available stock. Future order forecasts retain the selected policy and learning from closed months.</p><p>Independent calendar-year shocks affect usable yield across wines and the cost of new fruit contracts, conversion and packaging. Signed prices and opening inventory costs stay fixed. A partial first year draws fresh factors for open activity. A factor has no effect if its transaction does not occur in the simulated window.</p><p>Each path uses the monthly operating engine and its reconciliation checks. No new discretionary decisions are made. Loss refers to total period earnings below zero. Reserve risk counts any open month ending below its selected reserve. Shortfall means new emergency funding after available revolving credit and planned financing. The bridge keeps reported cash nonnegative. Existing balances alone do not count as new funding. Handover risk counts only the final July–December, including the effects of earlier months.</p><p>Percentiles interpolate sorted trials. Monthly bands are pointwise. The worst 5% mean uses the lowest rounded-up 5% of earnings observations. Frequencies are conditional simulation estimates with sampling error. Zero observed events does not rule out risk.</p></details>` +
       (same
         ? report(result)
         : result
@@ -3482,6 +3807,25 @@
       ? location.hash.slice(1)
       : "challenge";
     show();
+    const incoming = location.hash.startsWith("#vintage-")
+      ? V.parse(location.hash.slice(9))
+      : null;
+    if (
+      (location.hash === "#new-vintage" || incoming) &&
+      !$("restartDialog").open
+    ) {
+      playAgain();
+      if (incoming) {
+        $("vintageCode").value = "SC1-" + incoming;
+        $("vintageCode").focus();
+        $("vintageCode").scrollIntoView({ block: "center" });
+      }
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + "#challenge",
+      );
+    }
   }
   window.addEventListener("hashchange", openChallenge);
   openChallenge();

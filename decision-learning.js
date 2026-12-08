@@ -6,8 +6,7 @@ const CellarLearning = (() => {
         ? require("./decision-challenge")
         : Challenge,
     W = typeof Winery === "undefined" ? require("./decision-engine") : Winery;
-  const run = (g, history) =>
-    W.run(C.plan(history, null, g.seed, C.market(g)), 24);
+  const run = (g, history) => W.run(C.build(g, history), 24);
   function omit(g, i) {
     return run(
       g,

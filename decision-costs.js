@@ -61,7 +61,8 @@ const WineCosts = (() => {
     return { products, total: totals(lines), span };
   }
   const scope = {};
-  function render(rows, t, game) {
+  function render(rows, t, game, offset = 0) {
+    const date = (j) => engine.date(j + offset);
     const cumulative = !!scope[game];
     const { products, total, span } = report(rows, t, cumulative),
       closed = span.filter((x) => x.closed).length;

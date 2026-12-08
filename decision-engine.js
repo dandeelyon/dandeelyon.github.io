@@ -191,7 +191,7 @@ const Winery = (() => {
     };
   }
   function policy(p, t) {
-    let a = { ...defaults };
+    let a = { ...defaults, ...p.inherited };
     for (let k of once) a[k] = k.startsWith("batch") ? -1 : 0;
     for (let [m, row] of Object.entries(p.changes))
       if (+m <= t)
@@ -224,6 +224,14 @@ const Winery = (() => {
     if (i === 1 && c === 2) q *= 1 - shock(p, "excess", t) / 100;
     if (c === 2) q *= 1 + 0.035 * (a.terms - 2);
     // Unconstrained demand is learned from closed months, so stockouts do not depress the next forecast.
+    const wave = p.wave?.[t];
+    if (wave && c < 3) {
+      const lift =
+        (wave.demand || 0) +
+        (wave["wine" + i] || 0) +
+        (wave["channel" + c] || 0);
+      q *= Math.max(0.15, 1 + lift / 100) * (actual ? wave.surprise || 1 : 1);
+    }
     let recent = p.actual.slice(0, t).slice(-3),
       learn = recent.length
         ? sum(recent, (m) => variation(m, i, c)) / recent.length
@@ -343,7 +351,7 @@ const Winery = (() => {
     return cost;
   }
   function run(p, end = 18, uncertainty = null) {
-    let s = opening(),
+    let s = p.initial ? JSON.parse(JSON.stringify(p.initial)) : opening(),
       rows = [],
       pol = Array.from({ length: end + 4 }, (_, t) => policy(p, t));
     // Planning may look ahead to announced events, but never to future realized demand.
@@ -356,13 +364,17 @@ const Winery = (() => {
     for (let t = 0; t < end; t++) {
       let a = pol[t],
         m = month(t),
-        y = year(t),
+        y = year(t) + (p.years || 0),
+        wave = p.wave?.[t] || {},
         closed = p.actual.includes(t),
         begin = balance(s),
         // Optional draws affect open transactions only. Scheduling sees the original forecast.
         drawFactors = closed ? null : uncertainty?.[t],
         costFactor = drawFactors?.cost ?? 1,
-        infl = (1 + shock(p, "inflation", t) / 100) * costFactor;
+        infl =
+          (1 + shock(p, "inflation", t) / 100) *
+          costFactor *
+          Math.max(0.5, 1 + (wave.inputs || 0) / 100);
       let warnings = [],
         moves = [],
         lines = [],
@@ -386,7 +398,7 @@ const Winery = (() => {
           cogs: 0,
         }));
       let exp = {
-        overhead: a.fixed * 100,
+        overhead: (a.fixed + (wave.expense || 0)) * 100,
         marketing: a.marketing * 100,
         fulfillment: 0,
         storage: 0,
@@ -395,23 +407,46 @@ const Winery = (() => {
         waste: 0,
         interest: round(
           (s.term * 0.062) / 12 +
-            (s.credit * 0.09) / 12 +
+            (s.credit * (0.09 + (wave.rate || 0) / 100)) / 12 +
             (s.bridge * 0.19) / 12,
         ),
         depreciation: 0,
       };
       let additions = 0,
         capex = (a.capex + (p.committedCapex?.[t] ?? 0)) * 100,
-        capacity = 3300 + (s.expanded ? 1500 : 0),
+        capacity = Math.max(
+          0,
+          3300 + (s.expanded ? 1500 : 0) + (wave.slots || 0),
+        ),
         mobile = a.outsourcing,
         inside = 0,
         outside = 0;
-      let collect = value(s.ar.filter((r) => r.due <= t)),
+      if (wave.delay)
+        for (const item of s.ar) if (item.due === t) item.due += wave.delay;
+      for (const { i, q, price } of [
+        wave.purchase,
+        ...(wave.spot || []),
+      ].filter(Boolean)) {
+        const cost = q * price;
+        s.lots.push(lot(i, y - 1, "finished", q, cost, t));
+        additions += cost;
+        s.ap.push({ due: t + 1, value: cost });
+        products[i].bought = (products[i].bought || 0) + q;
+        moves.push({ i, v: y - 1, kind: "Spot purchase", q, cost });
+      }
+      const writeoff = round(
+          (value(s.ar.filter((r) => r.due <= t)) * (wave.defaultPct || 0)) /
+            100,
+        ),
+        dividend = (wave.dividend || 0) * 100;
+      exp.overhead += writeoff;
+      let collect = value(s.ar.filter((r) => r.due <= t)) - writeoff,
         pay = value(s.ap.filter((r) => r.due <= t));
       s.ar = s.ar.filter((r) => r.due > t);
       s.ap = s.ap.filter((r) => r.due > t);
       const invoice = (v, delay = 1) => {
-        if (v) s.ap.push({ due: t + delay, value: v });
+        if (v)
+          s.ap.push({ due: t + delay + (wave.supplierDays || 0), value: v });
       };
       if (m === 5)
         wines.forEach((w, i) =>
@@ -420,7 +455,7 @@ const Winery = (() => {
             v: y,
             due: t + w.pick - 5,
             tons: a["tons" + i],
-            price: round(w.fruit * infl * 100),
+            price: round(w.fruit * infl * (100 + (wave.grower || 0))),
           }),
         );
       if (a.line && !s.expanded) {
@@ -467,7 +502,14 @@ const Winery = (() => {
             yieldML = round(
               a["yield" + i] *
                 (1 - shock(p, "harvest", t) / 100) *
-                (drawFactors?.yield ?? 1),
+                (drawFactors?.yield ?? 1) *
+                Math.max(
+                  0.35,
+                  1 +
+                    ((wave.crop || 0) +
+                      (closed ? wave.harvestSurprise || 0 : 0)) /
+                      100,
+                ),
             ),
             space = 55000000 - sum(products, (x) => units(s, x.i, "bulk"));
           let use = yieldML
@@ -488,7 +530,7 @@ const Winery = (() => {
           invoice(process);
           if (L) {
             s.lots.push(
-              lot(i, y, "bulk", L, fruitCost - waste + process, t + w.age),
+              lot(i, c.v, "bulk", L, fruitCost - waste + process, t + w.age),
             );
             additions += fruitCost - waste + process;
             moves.push({
@@ -597,7 +639,10 @@ const Winery = (() => {
           if (c < 2) direct += revenue;
           else if (revenue) {
             creditSales += revenue;
-            s.ar.push({ due: t + (c === 3 ? 3 : a.terms), value: revenue });
+            s.ar.push({
+              due: t + (c === 3 ? 3 : a.terms) + (wave.terms || 0),
+              value: revenue,
+            });
           }
           exp.fulfillment += fee;
           exp.penalty += penalty;
@@ -644,18 +689,26 @@ const Winery = (() => {
         ebit = ebitda - exp.depreciation,
         profit = ebit - exp.interest;
       let receipts = direct + collect,
-        operating = receipts - pay - opex + exp.waste - exp.interest;
+        operating = receipts - pay - opex + exp.waste + writeoff - exp.interest;
       let principal = Math.min(s.term, 325000);
       s.term -= principal;
+      const limit = Math.max(0, 20000000 + (wave.limit || 0) * 100);
       let repay = Math.min(s.credit, a.repay * 100),
-        draw = Math.min(20000000 - s.credit + repay, a.draw * 100);
+        draw = Math.min(Math.max(0, limit - s.credit + repay), a.draw * 100);
       s.credit += draw - repay;
       let bridgePay = Math.min(s.bridge, a.bridgePay * 100);
       s.bridge -= bridgePay;
       let free =
-        begin.cash + operating - capex - principal + draw - repay - bridgePay;
+        begin.cash +
+        operating -
+        capex -
+        principal +
+        draw -
+        repay -
+        bridgePay -
+        dividend;
       let auto = Math.min(
-        20000000 - s.credit,
+        Math.max(0, limit - s.credit),
         Math.max(0, a.buffer * 100 - free),
       );
       s.credit += auto;
@@ -669,9 +722,9 @@ const Winery = (() => {
         );
       if (s.cash < a.buffer * 100)
         warnings.push("Cash falls below the chosen reserve.");
-      s.equity += profit;
+      s.equity += profit - dividend;
       let endBal = balance(s),
-        financing = draw + emergency - repay - principal - bridgePay;
+        financing = draw + emergency - repay - principal - bridgePay - dividend;
       let checks = {
         bulk: sum(products, (b) =>
           Math.abs(b.openBulk + b.received - b.converted - b.bulk),
@@ -679,7 +732,7 @@ const Winery = (() => {
         bottles: sum(
           products,
           (b) =>
-            Math.abs(b.openFG + b.released - b.sold - b.fg) +
+            Math.abs(b.openFG + (b.bought || 0) + b.released - b.sold - b.fg) +
             Math.abs(b.openPacked + b.packed - b.released - b.wait) +
             Math.abs(b.sold + b.lost - b.demand),
         ),
@@ -693,9 +746,9 @@ const Winery = (() => {
           (endBal.inv - begin.inv) +
           (endBal.ap - begin.ap) -
           operating,
-        receivables: begin.ar + creditSales - collect - endBal.ar,
+        receivables: begin.ar + creditSales - collect - writeoff - endBal.ar,
         payables: begin.ap + additions + exp.waste - pay - endBal.ap,
-        debt: begin.debt + financing - endBal.debt,
+        debt: begin.debt + financing + dividend - endBal.debt,
         balance: endBal.assets - endBal.liabilities - endBal.equity,
         capacity: Math.max(
           0,
@@ -703,7 +756,7 @@ const Winery = (() => {
           outside - mobile,
           -crush,
           sum(products, (b) => b.bulk) - 55000000,
-          s.credit - 20000000,
+          s.credit - Math.max(limit, begin.credit),
           ...products.map((b) => b.packed - b.requested),
         ),
         nonnegative: s.lots.filter((l) => l.q < 0 || l.cost < 0).length,
@@ -735,6 +788,7 @@ const Winery = (() => {
         repay,
         bridgePay,
         emergency,
+        ...(p.wave ? { dividend, writeoff } : {}),
         financing,
         additions,
         capacity,
@@ -756,6 +810,7 @@ const Winery = (() => {
         lost: sum(products, (b) => b.lost),
       });
     }
+    if (p.capture) p.ending = JSON.parse(JSON.stringify(s));
     return rows;
   }
   function close(p) {

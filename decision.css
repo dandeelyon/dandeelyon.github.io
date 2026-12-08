@@ -1723,3 +1723,10 @@ input:invalid {
 .skuReport .scroll{max-width:100%;overflow:auto}
 @media(max-width:850px){.skuGrid{grid-template-columns:1fr}.skuCard{padding:12px}}
 @media(max-width:600px){#desk .sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#desk .sub button{min-height:40px}}
+.worldBar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#e6f1ef;padding:12px 16px;border-radius:10px;margin:12px 0}
+.worldNotes,.codeEntry{padding:12px;border:1px solid #bfd1d2;border-radius:9px;margin:10px 0;background:white}
+.worldNotes summary,.plotHelp summary{cursor:pointer;font-weight:600}
+.codeEntry input{width:100%;margin:6px 0}
+.lcGraph .plotHelp{color:#f1f7f7;background:transparent;border:0;padding:5px 0;font-size:13px}
+.lcGraph .plotHelp summary,.lcGraph .eventCaption,.lcGraph .plotHelp p{color:#f1f7f7}
+.lcGraph .eventCaption{border-left:3px solid #b29b78;padding-left:10px}

@@ -2,6 +2,26 @@
 const Challenge = (() => {
   const W =
     typeof Winery === "undefined" ? require("./decision-engine.js") : Winery;
+  const V =
+    typeof VintageWorld === "undefined"
+      ? require("./decision-vintage")
+      : VintageWorld;
+  const build = (g, history = g.history, draft = null) =>
+    g.world
+      ? V.plan(g, history, draft)
+      : plan(history, draft, g.seed, market(g));
+  const reference = (g) =>
+    Math.round(
+      score(
+        W.run(
+          build(
+            g,
+            Array.from({ length: 18 }, () => ({ changes: {} })),
+          ),
+          24,
+        ),
+      ).total * 10,
+    );
   const briefs = [
     [
       "Board",
@@ -346,6 +366,7 @@ const Challenge = (() => {
       severance = renew ? 0 : Math.round((c.salary * c.months) / 12);
     return {
       ...r,
+      ...(g.world ? { reference: reference(g) } : {}),
       term,
       met,
       renew,
@@ -405,7 +426,13 @@ const Challenge = (() => {
     if (kind === 2)
       deal.bonus += Math.round((deal.salary * level * 0.06) / 100) * 100;
     if (kind === 3) deal.months += level;
-    const leverage = 0.55 * (r.mark - target(g)) + 0.2 * (r.mark - 60);
+    const leverage =
+      (g.world
+        ? (build(g).relationships.trust - 50) * 0.15 +
+          (build(g).relationships.board || 0)
+        : 0) +
+      0.55 * (r.mark - target(g)) +
+      0.2 * (r.mark - 60);
     const pressure =
       -3.25 + 0.46 * level + [0, 0.35, -0.35, 0][kind] - 0.055 * leverage;
     const risk = Math.max(
@@ -435,9 +462,12 @@ const Challenge = (() => {
       seed: (((g.seed || 0) + 7919) % 999983) + 1,
       record: [...(g.record || []), r],
       contract: deal,
+      ...(g.world ? V.next(g) : {}),
     };
   }
   return {
+    build,
+    reference,
     targets,
     markets,
     cycle,
