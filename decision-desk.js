@@ -80,7 +80,7 @@
     );
   }
   function model(g) {
-    let p = C.plan(g.history, null, g.seed),
+    let p = C.plan(g.history, null, g.seed, C.market(g)),
       rows = W.run(p, 24);
     return { p, rows, ...C.score(rows) };
   }
@@ -99,7 +99,10 @@
   function orders(g, base, orders, teams = {}) {
     const m = g.history.length,
       changes = { ...base.changes, ...teamChanges(m, teams) };
-    const rows = W.run(C.plan(g.history, { changes }, g.seed), m + 2);
+    const rows = W.run(
+      C.plan(g.history, { changes }, g.seed, C.market(g)),
+      m + 2,
+    );
     wines.forEach((_, i) => {
       const instruction = orders[i],
         key = "batch" + i;
@@ -129,7 +132,7 @@
     const d = g.draft;
     if (!d)
       return "<p>Choose a response above to brief your teams. You can accept their plan or adjust sales, cash, production and seasonal contracts.</p>";
-    const rows = W.run(C.plan(g.history, d, g.seed), m + 2),
+    const rows = W.run(C.plan(g.history, d, g.seed, C.market(g)), m + 2),
       r = rows[m];
     return (
       '<section class="cellar"><small>Cellar team · ' +
@@ -227,6 +230,10 @@
               ["Encourage volume", { price0: 44, price1: 30, price2: 62 }],
               ["Opening prices", { price0: 48, price1: 32, price2: 68 }],
               ["Premium positioning", { price0: 55, price1: 37, price2: 76 }],
+              [
+                "Reserve pricing · $72 / $50 / $90",
+                { price0: 72, price1: 50, price2: 90 },
+              ],
             ],
           ],
           [
@@ -362,6 +369,14 @@
                       "Emphasize Chardonnay",
                       { tons0: 19, tons1: 28, tons2: 14 },
                     ],
+                    [
+                      "Use existing Cabernet · 12 / 17 / 0 t",
+                      { tons0: 12, tons1: 17, tons2: 0 },
+                    ],
+                    [
+                      "Light crush · 10 / 15 / 0 t",
+                      { tons0: 10, tons1: 15, tons2: 0 },
+                    ],
                   ],
                 ],
               ],
@@ -384,7 +399,7 @@
   function teamsPanel(g, m) {
     const d = g.draft;
     if (!d) return "";
-    const policy = W.policy(C.plan(g.history, d, g.seed), m);
+    const policy = W.policy(C.plan(g.history, d, g.seed, C.market(g)), m);
     return (
       '<section class="teamDesk"><small>Department instructions · optional</small><h3>Brief your team</h3><p>Your team follows the selected response unless you give separate instructions. These take priority if you change your response. Policies carry forward until revised. Open Laboratory offers full controls in a separate plan.</p>' +
       departments(m)
@@ -479,9 +494,9 @@
         : " Storage is unavailable. Saves last only for this session.") +
       "</p>" +
       button("Restart this vintage", "same", true) +
-      "<p>Start in January with the same conditions. Try a different strategy.</p>" +
-      button("Start a new vintage", "shuffle") +
-      "<p>Start in January with different market and harvest conditions.</p>" +
+      "<p>Replay this contract from January with the same conditions and pay. Earlier contracts stay on your record.</p>" +
+      button("Start a new career · new vintage", "shuffle") +
+      "<p>Return to contract one with a new market and harvest. Your existing career stays in Strategies.</p>" +
       (m
         ? '<label>Or return to a closed month<select id="restartMonth">' +
           dateOptions(0, m, m - 1) +
@@ -627,10 +642,200 @@
     statementTab = 1,
     seriesKey = "1:closing",
     traceMonth = -1;
-  const seasonName = (g) => (g.seed ? "Vintage " + g.seed : "Original vintage");
+  const seasonName = (g) =>
+    (g.seed ? "Vintage " + g.seed : "Original vintage") +
+    (C.cycle(g) > 1 ? " · Contract " + C.cycle(g) : "");
   const statusNames = ["Stable", "Watch", "Under pressure"];
-  const rules =
-    "Finish 18 months with positive total earnings, at least 90% of requested bottles shipped, and a board score of 60 or more. Clear emergency borrowing by June and keep it clear through the six-month handover forecast.";
+  const rules = (g) =>
+    "Finish 18 months with positive total earnings, at least 90% of requested bottles shipped and a board score of " +
+    C.target(g) +
+    " or more. Clear emergency borrowing by June and keep it clear through the six-month handover forecast.";
+  const careerTotal = (g) => sum(g.record || [], (r) => r.paid);
+  function careerPanel(g) {
+    const c = C.contract(g);
+    return (
+      '<details class="career"><summary>General manager · Contract ' +
+      C.cycle(g) +
+      " · Target " +
+      C.target(g) +
+      " / 100 · " +
+      money(c.salary) +
+      " per year</summary>" +
+      "<p>" +
+      c.name +
+      " · " +
+      money(c.bonus) +
+      " bonus for meeting every target · " +
+      c.months +
+      " months of severance if dismissed. Compensation is paid by the parent company, outside the winery ledger.</p>" +
+      "<p>Each appointment uses the same 18-month planning calendar and opening balance sheet. Your compensation and career record carry forward. This assignment has " +
+      Math.round(C.market(g) * 100) +
+      "% of the original customer demand before pricing and market events.</p>" +
+      (g.record?.length
+        ? table(
+            ["Contract", "Target", "Score", "Medal", "Pay"],
+            g.record.map((r) => [
+              r.term,
+              r.target,
+              r.mark.toFixed(1),
+              r.tier,
+              money(r.paid),
+            ]),
+          ) +
+          "<p>Paid on previous contracts · " +
+          money(careerTotal(g)) +
+          "</p>"
+        : "") +
+      "<p>Medals start at 60 for bronze, 80 for silver and 90 for gold. Renewal targets rise from 60 to 80, 90 and then 95. A medal alone may no longer be enough.</p></details>"
+    );
+  }
+  function offerScreen() {
+    const g = db.game,
+      r = C.settlement(g, model(g).rows);
+    if (!r?.renew) return;
+    const d = $("seasonResult"),
+      deals = C.offers(g, r),
+      next = r.term + 1;
+    const terms = (i) => {
+      const c = deals[i];
+      return (
+        '<section class="offer"><h3>' +
+        c.name +
+        "</h3><strong>" +
+        money(c.salary) +
+        " / year</strong><p>Increase over previous salary · " +
+        money(c.salary - C.contract(g).salary) +
+        "</p><p>Target bonus · " +
+        money(c.bonus) +
+        "<br>Dismissal pay · " +
+        c.months +
+        " months (" +
+        money(Math.round((c.salary * c.months) / 12)) +
+        ")</p>" +
+        button(
+          "Sign " +
+            (i ? "counteroffer" : "board offer") +
+            " · start contract " +
+            next,
+          "sign/" + i,
+          true,
+        ) +
+        "</section>"
+      );
+    };
+    d.innerHTML =
+      '<div class="contractRoom"><small>Compensation committee · Contract ' +
+      next +
+      '</small><h2 id="awardTitle">We’d like you to stay.</h2><p>“Your outstanding performance has given us every confidence in raising your target.”</p><p><b>' +
+      C.targets[next - 1] +
+      " points required.</b> The profit, fulfillment and debt conditions still apply. Your next 18-month assignment starts with a fresh ledger, new events and " +
+      Math.round(C.markets[next - 1] * 100) +
+      "% of original base demand.</p>" +
+      terms(0) +
+      (g.counter
+        ? "<p>The chair has returned a final counteroffer. You may sign either package.</p>" +
+          terms(g.counter)
+        : '<h3>Make one counterproposal</h3><p>Ask for more guaranteed salary, a larger performance bonus or protection if the board lets you go. The original offer stays available.</p><div class="row">' +
+          deals
+            .slice(1)
+            .map((c, j) => button(c.name, "counter/" + (j + 1)))
+            .join("") +
+          "</div>") +
+      "<p>The parent company pays your salary for 18 months. The bonus depends on meeting the next target. Severance applies on dismissal. Signing saves this run and starts the next assignment.</p>" +
+      button("Decide later", "dismiss") +
+      "</div>";
+    d.showModal();
+    d.scrollTop = 0;
+  }
+  function outcome(g, v, dialog = false) {
+    const r = C.settlement(g, v.rows),
+      medal = r.won,
+      final = r.term === 5;
+    const heading = final
+      ? "You’re fired. Unanimously."
+      : r.renew
+        ? "You won · " + r.tier
+        : "The board declined renewal";
+    const line = final
+      ? r.met
+        ? "You exceeded the board’s expectations. Unfortunately, the chair’s nephew has just completed a weekend course in wine appreciation."
+        : "The board had already printed the chair’s nephew’s business cards. Your results have saved everyone an awkward conversation."
+      : r.renew
+        ? [
+            "The board is delighted. Your reward is a raise and a harder job.",
+            "The directors have voted to retain you. They have also voted to move the goalposts.",
+            "The board would like another gold. This time, please make it a better gold.",
+            "Your position has never been more secure, according to a statement prepared by Legal.",
+          ][r.term - 1]
+        : medal
+          ? "You may keep the trophy. Please leave the office keys with reception."
+          : "The board thanks you for your service. Your parking space has been returned to visitor inventory.";
+    return (
+      '<div class="award ' +
+      (medal ? r.tier.split(" ")[0] : "miss") +
+      '">' +
+      (medal ? trophy : "") +
+      "<small>Contract " +
+      r.term +
+      " · " +
+      (g.seed ? "Vintage " + g.seed : "Original vintage") +
+      " · " +
+      (medal ? r.tier : "No medal") +
+      (dialog ? '</small><h2 id="awardTitle">' : "</small><h2>") +
+      heading +
+      "</h2><p>" +
+      r.mark.toFixed(1) +
+      " / 100 · " +
+      money(v.s.profit) +
+      " winery earnings · " +
+      pct(v.s.fill) +
+      ' shipped</p></div><div class="awardBody"><p class="chair">“' +
+      line +
+      "”</p>" +
+      (r.renew
+        ? button(
+            "Negotiate contract " +
+              (r.term + 1) +
+              " · target " +
+              C.targets[r.term],
+            "negotiate",
+            true,
+          )
+        : "<p><b>Employment ended.</b> " +
+          (final
+            ? "The succession plan was approved before your review."
+            : "Your contract required " +
+              r.target +
+              " points and all operating conditions.") +
+          "</p><p>Severance · <b>" +
+          money(r.severance) +
+          "</b></p>" +
+          button("Start a new career", "shuffle", true)) +
+      r.tests
+        .map(
+          ([s, ok], i) =>
+            '<p class="test"><b>' +
+            ((i ? ok : r.mark >= r.target) ? "Met" : "Missed") +
+            "</b> " +
+            (i ? s : "Contract target of " + r.target + " points") +
+            "</p>",
+        )
+        .join("") +
+      "<p>June emergency debt " +
+      money(v.rows[17].b.bridge) +
+      " · projected handover peak " +
+      money(v.h.peak) +
+      ".</p><h3>Personal compensation</h3><p>18-month salary " +
+      money(r.base) +
+      " · bonus " +
+      money(r.bonus) +
+      " · severance " +
+      money(r.severance) +
+      "</p><p><b>Career earnings · " +
+      money(careerTotal(g) + r.paid) +
+      "</b></p></div>"
+    );
+  }
   const questions = [
     "How much opening cash is already spoken for? Compare payables with receivables and the timing of collections.",
     "How much gross profit remains after fulfillment and overhead when demand falls?",
@@ -709,8 +914,8 @@
       card(
         "Win the board’s mandate",
         '<p class="brief">' +
-          rules +
-          "</p><p>Bronze starts at 60, silver at 70 and gold at 80, provided every condition is met. The final score is rounded to one decimal. The handover projects July through December 2028 under the policies you leave behind.</p>" +
+          rules(db.game) +
+          "</p><p>Bronze starts at 60, silver at 80 and gold at 90, provided every condition is met. The final score is rounded to one decimal. The handover projects July through December 2028 under the policies you leave behind.</p>" +
           (m
             ? "<p>Through " +
               date(m - 1) +
@@ -756,58 +961,23 @@
   }
   const trophy =
     '<svg class="cup" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" opacity=".5"/><path d="M32 31H18Q18 55 39 55M68 31H82Q82 55 61 55M50 62V76M34 78H66" fill="none" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M29 23H71Q70 64 50 65Q30 64 29 23"/><path d="M50 32l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#172b38"/></svg>';
-  function resultBody(v, g) {
-    let r = C.verdict(v.rows);
-    return (
-      '<div class="award ' +
-      (r.won ? r.tier.split(" ")[0] : "miss") +
-      '">' +
-      (r.won ? trophy : "") +
-      "<small>Synthetic Cellars · " +
-      seasonName(g) +
-      ' · 18 months closed</small><h2 id="awardTitle">' +
-      (r.won ? "You won · " + r.tier : "The board declined renewal") +
-      "</h2><p>" +
-      r.mark.toFixed(1) +
-      " / 100 · " +
-      money(v.s.profit) +
-      " earned · " +
-      pct(v.s.fill) +
-      ' shipped</p></div><div class="awardBody">' +
-      join(
-        r.tests.map(
-          ([s, ok]) =>
-            '<p class="test"><b>' +
-            (ok ? "Met" : "Missed") +
-            "</b> " +
-            s +
-            "</p>",
-        ),
-      ) +
-      "<p>June emergency debt " +
-      money(v.rows[17].b.bridge) +
-      " · projected handover peak " +
-      money(v.h.peak) +
-      ".</p><p>" +
-      (r.won
-        ? "Review the decisions behind your result or try a different vintage."
-        : "Trace a past decision in Finance, then replay from that month in Strategies. Your original run will be saved.") +
-      "</p></div>"
-    );
-  }
+  const resultBody = (v, g) => outcome(g, v);
   function ceremony() {
     let d = $("seasonResult"),
       g = db.game;
     if (g.history.length !== 18) return;
     d.innerHTML =
-      resultBody(model(g), g) +
+      outcome(g, model(g), true) +
       '<div class="row awardButtons">' +
       button("Review my season", "dismiss", true) +
       button("Explore financials", "finishFinance") +
-      button("Play another vintage", "shuffle") +
+      (C.settlement(g, model(g).rows).renew
+        ? button("Start a new career", "shuffle")
+        : "") +
       button("Replay this vintage", "same") +
       "</div>";
     d.showModal();
+    d.scrollTop = 0;
   }
   // The chart and statements share the same line definitions and selected month.
   const measures = statements
@@ -846,7 +1016,7 @@
     alternative;
   function comparison(g, i) {
     if (i === -1) return null;
-    let key = JSON.stringify([g.seed, g.history, i]);
+    let key = JSON.stringify([g.seed, C.market(g), g.history, i]);
     if (key !== cacheKey) {
       const history = g.history.slice();
       const hold = { label: "Carry forward", changes: {} };
@@ -1551,8 +1721,8 @@
             button("View board decision", "ceremony", true) +
             button("Compare strategies", "panel/Strategies") +
             button("Replay this vintage", "same") +
-            button("New vintage", "shuffle") +
-            "</div><p>Starting again saves this run. A new vintage changes the severity of announced events.</p>",
+            button("New career", "shuffle") +
+            "</div><p>Replaying retains this contract. A new career starts at contract one. Both save this run.</p>",
         ) +
         financials(g, v, m, false) +
         scorecard(v, m)
@@ -1742,7 +1912,9 @@
     if (chosen) {
       const other = chosen.game,
         k = Math.min(m, other.history.length),
-        same = (g.seed || 0) === (other.seed || 0);
+        same =
+          (g.seed || 0) === (other.seed || 0) &&
+          C.market(g) === C.market(other);
       compare =
         '<label>Compare your current run with<select id="compareSave">' +
         list.map(([z, i]) => opt(i, label(z, i), i === idx)).join("") +
@@ -1899,6 +2071,7 @@
         : "Storage unavailable · session only") +
       "</span></div>" +
       meter(m / 18) +
+      careerPanel(g) +
       '<div class="row sub">' +
       join(
         ["Inbox", "Finance", "Scorecard", "Ledger", "Strategies"].map((s) =>
@@ -1913,7 +2086,7 @@
         : m
           ? healthStrip(v, m)
           : '<div class="mandate"><strong>Win the board’s mandate</strong><p>' +
-            rules +
+            rules(db.game) +
             "</p>" +
             button("Scoring rules", "panel/Scorecard") +
             " " +
@@ -2023,6 +2196,44 @@
           : 0;
     if (a === "rewindHere") a = "replay";
     if ($("seasonResult").open) $("seasonResult").close();
+    if (a === "negotiate") {
+      offerScreen();
+      return;
+    }
+    if (a === "counter") {
+      const r = C.settlement(g, model(g).rows);
+      if (!r?.renew || g.counter || ![1, 2, 3].includes(+k)) return;
+      g.counter = +k;
+      show();
+      offerScreen();
+      return;
+    }
+    if (a === "sign") {
+      if (m !== 18) return;
+      const next = C.sign(g, model(g).rows, +k);
+      save("Contract " + C.cycle(g) + " completed · " + seasonName(g));
+      db.game = next;
+      panel = "Inbox";
+      mode = "challenge";
+      selected = period = traceMonth = compareSave = -1;
+      seriesKey = defaultSeries(1);
+      statementTab = 1;
+      useReplay = trendOpen = false;
+      job++;
+      busy = false;
+      result = null;
+      msg =
+        "Contract " +
+        C.cycle(next) +
+        " signed. Annual pay " +
+        money(next.contract.salary) +
+        ". Base demand is " +
+        Math.round(C.market(next) * 100) +
+        "% of the original market. Previous run saved in Strategies.";
+      show();
+      $("modes").scrollIntoView();
+      return;
+    }
     if (a === "trend")
       return document
         .querySelector(".financeChart")
@@ -2139,10 +2350,15 @@
           : ["new", "same", "shuffle"].includes(a)
             ? {
                 ...blank(),
+                ...(a === "same"
+                  ? { record: g.record, contract: g.contract }
+                  : {}),
                 seed: a === "shuffle" ? nextSeed : a === "same" ? g.seed : 0,
               }
             : {
                 seed: g.seed,
+                record: g.record,
+                contract: g.contract,
                 history: g.history.slice(0, rewindAt),
                 draft: clone(g.history[rewindAt]),
               };
@@ -2243,7 +2459,7 @@
       };
     let hand = source === "handover" || m === 18;
     return {
-      p: C.plan(g.history, null, g.seed),
+      p: C.plan(g.history, null, g.seed, C.market(g)),
       begin: hand ? 18 : 0,
       end: hand ? 24 : 18,
       title: hand ? "Challenge handover" : "Guided Challenge",

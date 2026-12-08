@@ -1515,3 +1515,46 @@ input:invalid {
     font-size: 12px;
   }
 }
+.career {
+  padding: 10px 15px;
+  margin: 10px 0;
+  background: #edf4f4;
+}
+.career summary {
+  color: #214f54;
+  font-size: 14px;
+}
+.contractRoom {
+  padding: 22px;
+}
+.contractRoom h2 {
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  margin: 10px 0;
+}
+.offer {
+  background: #edf4f4;
+  border-left: 4px solid #42858d;
+  padding: 16px;
+  margin: 14px 0;
+  border-radius: 8px;
+}
+.offer h3 {
+  margin-top: 0;
+}
+.offer strong {
+  font-size: 24px;
+}
+.contractRoom button,
+.awardBody button {
+  white-space: normal;
+}
+.chair {
+  font-size: 18px;
+  line-height: 1.45;
+  color: #172b38;
+}
+#seasonResult {
+  max-height: 90dvh;
+  overflow: auto;
+}

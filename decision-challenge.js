@@ -242,18 +242,13 @@ const Challenge = (() => {
       won,
       tests,
       mark,
-      tier: !won
-        ? "Mandate missed"
-        : mark >= 80
-          ? "Gold cellar"
-          : mark >= 70
-            ? "Silver cellar"
-            : "Bronze cellar",
+      tier: won ? award(mark) : "Mandate missed",
     };
   }
-  function plan(history, draft, seed = 0) {
+  function plan(history, draft, seed = 0, market = 1) {
     const sizes = conditions(seed);
     let p = W.plan(false);
+    if (market !== 1) p.market = market;
     for (let m = 0; m <= history.length && m < 18; m++) {
       if (m === 8) p.committedCapex = { 8: 165000 };
       let event = briefs[m][3];
@@ -317,6 +312,99 @@ const Challenge = (() => {
     ];
     return { axes, total: W.sum(axes, (a) => a[2]) / 5, s, h };
   }
-  return { briefs, plan, score, briefing, health, verdict };
+  // A career links independent 18-month assignments. Pay comes from the
+  // fictional parent company, so it never changes winery cash or board points.
+  const targets = [60, 80, 90, 95, 95],
+    markets = [1, 1.15, 1.45, 1.65, 1.65];
+  const cycle = (g) => (g.record || []).length + 1;
+  const market = (g) => markets[cycle(g) - 1];
+  const target = (g) => targets[cycle(g) - 1];
+  const contract = (g) =>
+    g.contract || {
+      salary: 14400000,
+      bonus: 0,
+      months: 0,
+      name: "First appointment",
+    };
+  const award = (mark) =>
+    mark >= 90
+      ? "Gold cellar"
+      : mark >= 80
+        ? "Silver cellar"
+        : mark >= 60
+          ? "Bronze cellar"
+          : "Mandate missed";
+  function settlement(g, rows) {
+    const r = verdict(rows);
+    if (!r) return null;
+    const term = cycle(g),
+      c = contract(g),
+      met = r.won && r.mark >= target(g),
+      renew = met && term < 5;
+    const base = Math.round(c.salary * 1.5),
+      bonus = met ? c.bonus : 0,
+      severance = renew ? 0 : Math.round((c.salary * c.months) / 12);
+    return {
+      ...r,
+      term,
+      met,
+      renew,
+      base,
+      bonus,
+      severance,
+      paid: base + bonus + severance,
+      target: target(g),
+      seed: g.seed || 0,
+      contract: c,
+    };
+  }
+  function offers(g, r) {
+    if (!r?.renew) return [];
+    const old = contract(g).salary,
+      leverage = Math.min(5, Math.floor((r.mark - target(g)) / 4));
+    // The chair trades fixed compensation against contingent pay.
+    return [
+      ["Board offer", 6, 12, 2],
+      ["Higher salary", 10, 0, 0],
+      ["Performance bonus", 3, 30, 0],
+      ["Exit protection", 3, 0, 6],
+    ].map(([name, raise, bonus, months]) => ({
+      name,
+      salary: Math.round((old * (100 + raise + leverage)) / 120000) * 1200,
+      bonus: Math.round((old * bonus) / 10000) * 100,
+      months,
+    }));
+  }
+  function sign(g, rows, index) {
+    const r = settlement(g, rows),
+      deal = offers(g, r)[index];
+    if (!deal || !r.renew || !(index === 0 || index === g.counter))
+      throw Error("No matching offer");
+    return {
+      history: [],
+      draft: null,
+      seed: (((g.seed || 0) + 7919) % 999983) + 1,
+      record: [...(g.record || []), r],
+      contract: deal,
+    };
+  }
+  return {
+    targets,
+    markets,
+    cycle,
+    market,
+    target,
+    contract,
+    award,
+    settlement,
+    offers,
+    sign,
+    briefs,
+    plan,
+    score,
+    briefing,
+    health,
+    verdict,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Challenge;

@@ -211,6 +211,7 @@ const Winery = (() => {
       net = round(price * (100 - disc)),
       base = w.price * (100 - [0, 18, 44, 35][c]);
     let q =
+      (p.market || 1) *
       w.demand *
       [0.33, 0.3, 0.37][c] *
       (c === 0 ? season[m] : c === 1 ? club[m] : 0.8 + 0.2 * season[m]) *
