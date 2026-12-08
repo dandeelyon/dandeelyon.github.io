@@ -1015,3 +1015,266 @@ input:invalid {
 .nextSteps button {
   font-size: 14px;
 }
+.financeSplit,
+.strategyTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.financeSplit > *,
+.strategyTools > * {
+  min-width: 0;
+}
+.financeSplit .seasonPlot {
+  max-height: 222px;
+}
+.financeSplit .chartControls {
+  display: block;
+}
+.financeSplit .readValues strong {
+  font-size: 18px;
+}
+.financeSplit .financeChart h2 {
+  font-size: 19px;
+}
+.attention {
+  border: 1px solid #dac7a3;
+  background: #fffaf1;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+}
+.attention .clue {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: #172b38;
+  padding: 10px 0 4px;
+  line-height: 1.4;
+}
+.clue b {
+  color: #704815;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.clue span {
+  display: block;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.statementTools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.statementTools select,
+.strategyTools input,
+.strategyTools select,
+.compareRuns select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0 10px;
+}
+.statementTools label,
+.strategyTools label,
+.compareRuns label {
+  min-width: 0;
+  display: block;
+}
+.books .fine {
+  font-size: 13px;
+  color: #465e69;
+}
+.books .scroll {
+  max-height: none;
+}
+.accounts {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.accounts td,
+.accounts th {
+  padding: 10px 6px;
+}
+.accounts button {
+  border: none;
+  background: transparent;
+  color: #20585d;
+  text-align: left;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: normal;
+}
+.accounts .subtotal td,
+.accounts .subtotal button {
+  font-weight: 600;
+}
+.accounts .marked td {
+  background: #fff4db;
+}
+.accounts .marked span {
+  color: #875410;
+  font-size: 11px;
+}
+.accounts .plotted td:first-child {
+  border-left: 4px solid #317778;
+}
+.accounts .plotted button {
+  font-weight: 600;
+}
+.accounts td:nth-child(3) {
+  color: #516570;
+}
+.saveRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-top: 1px solid #d4dfe0;
+  overflow-wrap: anywhere;
+}
+.saveRow button {
+  margin: 3px;
+}
+.different {
+  padding: 10px;
+  background: #fff4db;
+}
+.compareRuns table {
+  font-size: 15px;
+}
+@media (max-width: 959px) {
+  .financeSplit,
+  .strategyTools {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .analysisSide {
+    display: contents;
+  }
+  .attention {
+    grid-row: 1;
+    margin-bottom: 0;
+  }
+  .financeSplit .seasonPlot {
+    max-height: 210px;
+  }
+}
+@media (max-width: 600px) {
+  .statementTools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .accounts {
+    font-size: 13px;
+    white-space: normal;
+  }
+  .accounts button {
+    font-size: 13px;
+  }
+  .accounts td,
+  .accounts th {
+    padding: 10px 3px;
+  }
+  .accounts td:not(:first-child) {
+    white-space: nowrap;
+  }
+  .compareRuns table {
+    font-size: 12px;
+    white-space: normal;
+  }
+  .compareRuns td,
+  .compareRuns th {
+    padding: 8px 3px;
+  }
+}
+#desk .books .scroll,
+#desk .compareRuns .scroll {
+  max-height: none;
+}
+.explainReplay {
+  margin: 12px 0 0;
+}
+.explainReplay summary {
+  cursor: pointer;
+  color: inherit;
+}
+.smallScreen {
+  display: none;
+}
+@media (max-width: 959px) {
+  .smallScreen {
+    display: block;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .compareRuns table,
+  .compareRuns tbody {
+    display: block;
+  }
+  .compareRuns thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(100%);
+  }
+  .compareRuns tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid #c9d7da;
+    padding: 9px 0;
+  }
+  .compareRuns td {
+    display: block;
+    text-align: left;
+    border: 0;
+    padding: 4px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .compareRuns td:first-child,
+  .compareRuns td:last-child {
+    grid-column: 1/-1;
+    box-shadow: none;
+    font-weight: 600;
+    position: static;
+  }
+  .compareRuns td:nth-child(2)::before,
+  .compareRuns td:nth-child(3)::before {
+    display: block;
+    font-size: 12px;
+    color: #526570;
+  }
+  .compareRuns td:nth-child(2)::before {
+    content: "Current";
+  }
+  .compareRuns td:nth-child(3)::before {
+    content: "Saved";
+  }
+  .compareRuns td:last-child::before {
+    content: "Difference   ";
+    font-weight: 400;
+    color: #526570;
+  }
+}
+.financeChart details.explainReplay {
+  background: transparent;
+  color: #dceced;
+  border: 0;
+  padding: 0;
+}
+.financeChart details.explainReplay summary {
+  color: #dceced;
+  font-size: 14px;
+}

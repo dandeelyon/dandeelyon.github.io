@@ -624,7 +624,7 @@
     }
   });
   let period = -1,
-    statementTab = 0,
+    statementTab = 1,
     seriesKey = "1:closing",
     traceMonth = -1;
   const seasonName = (g) => (g.seed ? "Vintage " + g.seed : "Original vintage");
@@ -857,6 +857,167 @@
     }
     return alternative;
   }
+  let useReplay = false,
+    compareSave = -1;
+  const quick = [
+    ["1:15", "Closing cash"],
+    ["0:0", "Sales"],
+    ["0:14", "Net earnings"],
+    ["1:6", "Operating cash"],
+    ["stock", "Inventory"],
+    ["sold", "Bottles shipped"],
+    ["lost", "Missed orders"],
+  ];
+  // Each prompt points to a real statement line. Only the current briefing and
+  // the selected ledger row are visible, never the effects of a pending choice.
+  const dollars = (x) =>
+    (x < 0 ? "−" : "") +
+    "$" +
+    (Math.abs(x) / 100).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  function signals(r, m) {
+    const current = [
+      [
+        "2:4",
+        "Finished goods",
+        "How much wine is ready to sell before the next release?",
+      ],
+      [
+        "0:4",
+        "Marketing",
+        "How much gross profit would cover the marketing budget?",
+      ],
+      [
+        "2:1",
+        "Receivables",
+        "How much is still owed to the winery? Compare this balance with invoice collections in cash flow.",
+      ],
+      [
+        "2:4",
+        "Finished goods",
+        "Compare ready stock with missed orders. Which wines are accumulating?",
+      ],
+      [
+        "0:1",
+        "Cost of sales",
+        "Compare cost of sales with net sales. Supplier payments may move in a different month.",
+      ],
+      [
+        "2:7",
+        "Payables",
+        "When will fruit invoices compete with other cash commitments?",
+      ],
+      [
+        "0:7",
+        "Repairs",
+        "Compare repair expense with missed orders and the cash available to restore capacity.",
+      ],
+      [
+        "2:2",
+        "Bulk wine",
+        "How much inventory is still in bulk while contracted fruit arrives?",
+      ],
+      [
+        "1:7",
+        "Capital purchases",
+        "Trace the purchase through cash flow and check how much credit is drawn.",
+      ],
+      [
+        "2:3",
+        "Release hold",
+        "Which bottles will clear their hold before peak shipments?",
+      ],
+      [
+        "2:1",
+        "Receivables",
+        "What happens to cash while the hotel takes time to pay?",
+      ],
+      [
+        "2:9",
+        "Revolver",
+        "Compare credit outstanding with cash and the next supplier payments.",
+      ],
+      [
+        "0:2",
+        "Gross profit",
+        "How much contribution remains after discounts and product costs?",
+      ],
+      [
+        "1:7",
+        "Capital purchases",
+        "Compare investment cash with operating cash and borrowing.",
+      ],
+      [
+        "2:4",
+        "Finished goods",
+        "Check whether ready stock is growing faster than shipments.",
+      ],
+      [
+        "0:2",
+        "Gross profit",
+        "Compare gross profit with sales and the number of bottles shipped.",
+      ],
+      [
+        "2:10",
+        "Emergency bridge",
+        "Compare emergency debt with the cash reserve and upcoming payments.",
+      ],
+      [
+        "2:7",
+        "Payables",
+        "Inspect the handover months for the timing of harvest bills.",
+      ],
+      [
+        "1:15",
+        "Closing cash",
+        "Check the six handover months for borrowing or a falling reserve.",
+      ],
+    ][m];
+    const alerts = [];
+    if (r.b.bridge > 0)
+      alerts.push([
+        "2:10",
+        "Emergency borrowing",
+        "How much of closing cash came from financing?",
+      ]);
+    if (r.profit < 0)
+      alerts.push([
+        "0:14",
+        "Net loss",
+        "Compare gross profit with overhead and marketing.",
+      ]);
+    if (r.operating < 0)
+      alerts.push([
+        "1:6",
+        "Operating cash outflow",
+        "Check collections and supplier payments.",
+      ]);
+    if (r.lost)
+      alerts.push([
+        "2:4",
+        "Finished goods",
+        n(r.lost) +
+          " bottles missed. Check which wines were ready for release.",
+      ]);
+    if (r.b.inv > r.begin.inv)
+      alerts.push([
+        "2:2",
+        "Bulk wine",
+        money(r.b.inv - r.begin.inv) +
+          " added to inventory at cost. Check bulk wine, release holds and finished goods.",
+      ]);
+    alerts.push(
+      [
+        "1:6",
+        "Operating cash",
+        "Compare with earnings and changes in working capital.",
+      ],
+      ["0:14", "Net earnings", "How much converted to cash?"],
+    );
+    return [alerts.find((x) => x[0] !== current[0]), current];
+  }
   function financials(g, v, m, full) {
     const t = period < 0 ? Math.max(0, m - 1) : period,
       i = m
@@ -875,8 +1036,8 @@
       alt = other ? other.slice(0, end).map(get) : [],
       lo = Math.min(0, ...vals, ...alt),
       hi = Math.max(1, ...vals, ...alt),
-      w = innerWidth < 650 ? 350 : full ? 1040 : 650,
-      h = innerWidth < 650 ? 270 : full ? 328 : 300,
+      w = innerWidth < 650 ? 350 : full ? 530 : 650,
+      h = full ? 198 : innerWidth < 650 ? 270 : 300,
       l = 72,
       b = h - 39,
       right = w - 22,
@@ -987,7 +1148,7 @@
         '" fill="#66ecdb" stroke="' +
         (j === t ? "white" : "#172b38") +
         '"/>' +
-        (j % Math.ceil(end / (w < 400 ? 4 : 8)) === 0
+        (j % Math.ceil(end / (w < 400 ? 4 : full ? 6 : 8)) === 0
           ? '<text x="' +
             X(j) +
             '" y="' +
@@ -1006,17 +1167,25 @@
         b +
         '" fill="transparent"/></g>';
     }
+    const monthPick =
+      '<select id="inspectMonth">' +
+      rs.map((_, j) => opt(j, date(j) + " · " + phase(j), j === t)).join("") +
+      "</select>";
+    const choices = quick.some(([key]) => key === seriesKey)
+      ? quick
+      : [[seriesKey, metric.label], ...quick];
     let chart = card(
-      "Decision impact",
-      '<label>Track<select id="metricLine">' +
-        measures.map((a) => opt(a.key, a.label, a === metric)).join("") +
+      metric.label,
+      '<label>Common trends<select id="metricLine">' +
+        choices
+          .map(([key, label]) => opt(key, label, key === seriesKey))
+          .join("") +
         '</select></label><div class="legendLine">━ Your winery　· · · Forecast ' +
         (other ? "<span>┅ Comparison</span>" : "") +
         "</div>" +
         svg +
-        '</svg><div class="chartControls"><label>Inspect month<select id="inspectMonth">' +
-        rs.map((_, j) => opt(j, date(j) + " · " + phase(j), j === t)).join("") +
-        "</select></label>" +
+        '</svg><div class="chartControls">' +
+        (full ? "" : "<label>Inspect month" + monthPick + "</label>") +
         (other
           ? '<label>Compare with<select id="traceMonth">' +
             traceOptions +
@@ -1036,7 +1205,7 @@
             gap(vals[t], alt[t]) +
             "</strong></div>"
           : "") +
-        "</div><p>" +
+        '</div><details class="explainReplay"><summary>How the comparison works</summary><p>' +
         (other
           ? (i === -2
               ? "Gold keeps opening policy throughout the same events. "
@@ -1057,47 +1226,108 @@
             ) +
             ". "
           : "") +
-        "Forecasts exclude your pending response and use only announced events.</p>" +
+        "Forecasts exclude your pending response and use only announced events.</p></details>" +
         (full
-          ? ""
+          ? '<div class="smallScreen">' +
+            button("Back to statements", "backBooks") +
+            "</div>"
           : button("Investigate all three statements →", "panel/Finance")),
       "dark financeChart",
     );
     if (!full) return chart;
     const r = v.rows[t],
       prev = v.rows[t - 1],
-      altRow = other?.[t];
+      altRow = other?.[t],
+      compare = useReplay && altRow ? altRow : prev;
+    const focus = signals(r, m),
+      tab = statementTab,
+      rows = statements[tab][1];
+    const periodTitle = date(t) + " · " + phase(t);
+    const links = focus
+      .map(
+        ([key, title, reason]) =>
+          '<button class="clue" data-d="focusLine/' +
+          key +
+          '"><b>' +
+          title +
+          " · " +
+          dollars(measures.find((x) => x.key === key).get(r)) +
+          "</b><span>" +
+          reason +
+          "</span></button>",
+      )
+      .join("");
+    const statementsView = card(
+      "Financial statements",
+      '<div class="row statementTabs">' +
+        [0, 2, 1]
+          .map((j) => button(statements[j][0], "statement/" + j, j === tab))
+          .join("") +
+        "</div>" +
+        '<div class="statementTools"><label>Month' +
+        monthPick +
+        '</label><label>Compare figures with<select id="columnMode">' +
+        opt("prior", "Previous month", !useReplay || !altRow) +
+        (altRow ? opt("replay", "Gold replay", useReplay) : "") +
+        "</select></label></div>" +
+        '<p class="fine">USD · ' +
+        phase(t) +
+        ". Select any line to chart it. Amber marks a figure worth investigating.</p>" +
+        '<div class="scroll"><table class="accounts"><thead><tr><th>Line item</th><th>' +
+        date(t) +
+        "</th><th>" +
+        (compare === altRow && altRow
+          ? "Gold replay"
+          : t
+            ? date(t - 1)
+            : "Previous") +
+        "</th></tr></thead><tbody>" +
+        rows
+          .map(([label, read, bold], j) => {
+            const key = tab + ":" + j,
+              flag = focus.find((x) => x[0] === key),
+              active = seriesKey === key;
+            return (
+              '<tr class="' +
+              (bold ? "subtotal " : "") +
+              (flag ? "marked " : "") +
+              (active ? "plotted" : "") +
+              '"><td><button data-d="line/' +
+              j +
+              '" aria-pressed="' +
+              active +
+              '">' +
+              label +
+              (flag
+                ? ' <span aria-label="Worth investigating" title="' +
+                  flag[2] +
+                  '">◆</span>'
+                : "") +
+              "</button></td><td>" +
+              dollars(read(r)) +
+              "</td><td>" +
+              (compare ? dollars(read(compare)) : "—") +
+              "</td></tr>"
+            );
+          })
+          .join("") +
+        "</tbody></table></div>" +
+        (compare === altRow && altRow
+          ? "<p>Gold uses the decision replay selected on the chart.</p>"
+          : "") +
+        button("Return to inbox", "panel/Inbox"),
+      "books",
+    );
     return (
+      '<div class="financeSplit"><div>' +
+      statementsView +
+      '</div><div class="analysisSide"><section class="attention"><small>Where to look · ' +
+      periodTitle +
+      "</small>" +
+      links +
+      "</section>" +
       chart +
-      card(
-        "Financial statements · " + date(t),
-        '<div class="row">' +
-          [0, 2, 1]
-            .map((j) =>
-              button(statements[j][0], "statement/" + j, j === statementTab),
-            )
-            .join("") +
-          "</div><p>" +
-          phase(t) +
-          " · USD. Deductions are negative. Select a line to plot it above. Change the inspection month on the chart to follow it over time.</p>" +
-          table(
-            [
-              "Line item",
-              date(t),
-              t ? date(t - 1) : "Prior month",
-              "Comparison",
-              "Difference",
-            ],
-            statements[statementTab][1].map(([label, read, bold], j) => [
-              button(label, "line/" + j, seriesKey === statementTab + ":" + j),
-              bold ? "<b>" + money(read(r)) + "</b>" : money(read(r)),
-              prev ? money(read(prev)) : "—",
-              altRow ? money(read(altRow)) : "—",
-              altRow ? delta(read(r) - read(altRow), money, 0) : "—",
-            ]),
-          ) +
-          button("Back to the decision", "panel/Inbox"),
-      ) +
+      "</div></div>" +
       card(
         "Follow the cash",
         "<p>Net earnings become operating cash after depreciation and changes in working capital. Compare this bridge with the balance sheet, then check investing and financing flows.</p>" +
@@ -1310,55 +1540,151 @@
     );
   }
   function strategies(g, v, m) {
-    let entries = [
-      ["Working · " + seasonName(g), v, m],
-      ...db.saves.map((z) => [
-        esc(z.name) + " · " + seasonName(z.game),
-        model(z.game),
-        z.game.history.length,
-      ]),
-    ];
-    return (
-      card(
-        "Strategy library",
-        `<form id="save" class="row"><label>Name <input name="name" required maxlength="48" placeholder="Protect service"></label><button class="primary">Save strategy</button></form><p>Snapshots retain drafts. Comparisons use closed months only. Compare the same vintage at the same month. Scores and projected handover results unlock at the finish. Switching or replaying automatically saves the current branch.</p>` +
-          table(
+    const saves = db.saves,
+      idx =
+        compareSave >= 0 && compareSave < saves.length
+          ? compareSave
+          : saves.length - 1,
+      chosen = saves[idx];
+    const label = (z, i) =>
+      "#" +
+      (i + 1) +
+      " · " +
+      esc(z.name) +
+      " · " +
+      seasonName(z.game) +
+      " · " +
+      z.game.history.length +
+      "/18";
+    const list = saves.map((z, i) => [z, i]).reverse();
+    let compare =
+      "<p>Save a starting point, try another decision and return here to compare the two runs.</p>";
+    if (chosen) {
+      const other = chosen.game,
+        k = Math.min(m, other.history.length),
+        same = (g.seed || 0) === (other.seed || 0);
+      compare =
+        '<label>Compare your current run with<select id="compareSave">' +
+        list.map(([z, i]) => opt(i, label(z, i), i === idx)).join("") +
+        "</select></label>" +
+        (same
+          ? ""
+          : '<p class="different">Different vintages. Market and harvest conditions can also explain these differences.</p>');
+      if (k) {
+        const alt = model(other),
+          a = W.summary(v.rows.slice(0, k)),
+          b = W.summary(alt.rows.slice(0, k));
+        let first = g.history.slice(0, k).findIndex((d, i) => {
+          const x = d.changes,
+            y = other.history[i].changes;
+          return [...new Set([...Object.keys(x), ...Object.keys(y)])].some(
+            (key) => x[key] !== y[key],
+          );
+        });
+        const data = [
+          ["Total earnings", a.profit, b.profit],
+          ["Ending cash", a.cash, b.cash],
+          ["Lowest cash", a.low, b.low],
+          ["Orders filled", a.fill, b.fill, pct],
+          ["Inventory at cost", a.inv, b.inv],
+          ["Emergency debt", v.rows[k - 1].b.bridge, alt.rows[k - 1].b.bridge],
+        ];
+        if (k === 18)
+          data.push(
+            ["Handover net cash¹", v.h.netCash, alt.h.netCash],
             [
-              "Strategy",
-              "Closed",
-              "Score",
-              "Earnings",
-              "Cash floor",
-              "Fill",
-              "Inventory",
-              "Handover net cash",
-              "",
+              "Board score",
+              C.verdict(v.rows).mark,
+              C.verdict(alt.rows).mark,
+              n,
             ],
-            entries.map(([s, z, k], i) => {
-              const actual = k ? W.summary(z.rows.slice(0, k)) : null;
-              return [
-                s,
-                k,
-                k === 18
-                  ? C.verdict(z.rows).tier + " · " + z.total.toFixed(1)
-                  : "At finish",
-                actual ? money(actual.profit) : "—",
-                actual ? money(actual.low) : "—",
-                actual ? pct(actual.fill) : "—",
-                actual ? money(actual.inv) : "—",
-                k === 18 ? money(z.h.netCash) : "—",
-                i
-                  ? button("Resume", "resume/" + (i - 1)) +
-                    " " +
-                    button("Delete", "delete/" + (i - 1))
-                  : "Active",
-              ];
-            }),
-          ),
+          );
+        compare +=
+          "<p><b>Through " +
+          date(k - 1) +
+          "</b> · Comparing the first " +
+          k +
+          " month" +
+          (k === 1 ? "" : "s") +
+          " of each run. Later months and drafts are excluded.</p>" +
+          (first < 0
+            ? "<p>The recorded instructions match through this month.</p>"
+            : "<p><b>First different decision · " +
+              date(first) +
+              "</b><br>Current · " +
+              esc(g.history[first].label) +
+              " · " +
+              describe(g.history[first]) +
+              "<br>Saved · " +
+              esc(other.history[first].label) +
+              " · " +
+              describe(other.history[first]) +
+              "</p>") +
+          table(
+            ["Measure", "Current", "Saved", "Current − saved"],
+            data.map(([name, x, y, f = dollars]) => [
+              name,
+              f(x),
+              f(y),
+              x === y
+                ? "—"
+                : (x > y ? "+" : "") +
+                  (f === pct ? n((x - y) * 100) + " pp" : f(x - y)),
+            ]),
+          ) +
+          (k === 18
+            ? "<p>¹ Forecast after six handover months. Board outcomes · " +
+              C.verdict(v.rows).tier +
+              " versus " +
+              C.verdict(alt.rows).tier +
+              ".</p>"
+            : "") +
+          "<p>Differences include every decision through the shared month. Use Finance to isolate one past choice.</p>";
+      } else
+        compare +=
+          "<p>Both runs need at least one closed month. Resume a saved draft to continue playing.</p>";
+      compare += button("Resume this saved run", "resume/" + idx);
+    }
+    return (
+      '<div class="strategyTools">' +
+      card(
+        "Save this point",
+        '<p>Keep your decisions and pending response in this browser. You can return here after trying another approach.</p><form id="save"><label>Name this save<input name="name" required maxlength="48" placeholder="Before changing payment terms"></label><button class="primary">Save current run</button></form>',
       ) +
       card(
-        "Revise a decision",
-        `<p>Replay starts with the selected month’s original information. Subsequent decisions remain available in the saved branch.</p>${m ? `<select id="rewind" aria-label="Replay from">${dateOptions(0, m, 0)}</select> ${button("Replay from month", "replay")}` : ""} ${button("Original vintage", "new")} ${button("New vintage", "shuffle")}<p>New vintages vary demand pressure, supply costs, harvest yield, equipment loss and the hotel offer. Replays retain the same conditions. Starting again saves the current run.</p>`,
+        "Try a different decision",
+        m
+          ? '<p>Return to the start of a month with the same information. Your current run is saved automatically.</p><label>Return to<select id="rewind">' +
+              dateOptions(0, m, Math.max(0, m - 1)) +
+              "</select></label>" +
+              button("Replay from this month", "replay")
+          : "<p>Close a month to replay its decision. Use Play again to start a new vintage.</p>",
+      ) +
+      "</div>" +
+      card("Compare runs", compare, "compareRuns") +
+      card(
+        "Saved games",
+        saves.length
+          ? "<p>Resuming automatically saves your current run. Newest saves appear first.</p>" +
+              list
+                .map(
+                  ([z, i]) =>
+                    '<div class="saveRow"><div><b>' +
+                    esc(z.name) +
+                    "</b><br>" +
+                    seasonName(z.game) +
+                    " · " +
+                    z.game.history.length +
+                    " of 18 closed" +
+                    (z.game.draft ? " · Pending response" : "") +
+                    "</div><div>" +
+                    button("Compare", "compare/" + i) +
+                    button("Resume", "resume/" + i) +
+                    button("Delete", "delete/" + i) +
+                    "</div></div>",
+                )
+                .join("")
+          : "<p>Your named saves and automatic backups will appear here.</p>",
       )
     );
   }
@@ -1430,6 +1756,13 @@
         false,
       );
     const id = e.target.id;
+    if (id === "compareSave" || id === "columnMode") {
+      if (id === "compareSave") compareSave = +e.target.value;
+      else useReplay = e.target.value === "replay";
+      show();
+      $(id).focus({ preventScroll: true });
+      return;
+    }
     if (!["inspectMonth", "traceMonth", "metricLine"].includes(id)) return;
     if (id === "inspectMonth") period = +e.target.value;
     if (id === "traceMonth") traceMonth = +e.target.value;
@@ -1526,6 +1859,15 @@
         ?.focus({ preventScroll: true });
       return;
     }
+    if (a === "backBooks") {
+      document.querySelector(".books").scrollIntoView();
+      return;
+    }
+    if (a === "focusLine") {
+      seriesKey = k;
+      statementTab = +k.split(":")[0];
+    }
+    if (a === "compare") compareSave = +k;
     if (a === "statement") {
       statementTab = +k;
       seriesKey = defaultSeries(statementTab);
@@ -1535,7 +1877,11 @@
       if (a === "risk" && mode !== "risk") source = mode;
       mode = a;
     }
-    if (a === "panel") panel = k;
+    if (a === "panel") {
+      panel = k;
+      if (k === "Finance" && seriesKey.includes(":"))
+        statementTab = +seriesKey.split(":")[0];
+    }
     if (a === "pick") {
       let [label, changes] = C.briefs[m][4 + Number(k)] || [
         "Continue current policy",
@@ -1574,7 +1920,9 @@
       msg = "Previous run saved in Strategies.";
       selected = period = traceMonth = -1;
       seriesKey = defaultSeries(1);
-      statementTab = 0;
+      statementTab = 1;
+      compareSave = -1;
+      useReplay = false;
       db.game =
         a === "resume"
           ? clone(db.saves[k].game)
@@ -1590,8 +1938,10 @@
               };
       panel = "Inbox";
     }
-    if (a === "delete" && confirm("Delete this saved strategy?"))
+    if (a === "delete" && confirm("Delete this saved strategy?")) {
       db.saves.splice(+k, 1);
+      compareSave = -1;
+    }
     if (a === "cancelRisk") {
       job++;
       busy = false;
@@ -1599,7 +1949,26 @@
     if (a === "downloadRisk") return downloadRisk();
     show();
     if (a === "advance" && db.game.history.length === 18) ceremony();
-    if (a === "line") document.querySelector(".financeChart")?.scrollIntoView();
+    if (a === "compare")
+      document.querySelector(".compareRuns").scrollIntoView();
+    if (a === "focusLine")
+      document.querySelector(".accounts .plotted button")?.focus();
+    if (a === "statement")
+      document
+        .querySelector('[data-d="statement/' + k + '"]')
+        ?.focus({ preventScroll: true });
+    if (a === "line") {
+      document
+        .querySelector(".accounts .plotted button")
+        ?.focus({ preventScroll: true });
+      if (
+        innerWidth < 960 ||
+        document.querySelector(".financeChart").getBoundingClientRect().top < 0
+      )
+        document
+          .querySelector(".financeChart")
+          .scrollIntoView({ block: "center" });
+    }
     if (a === "pick")
       document
         .querySelector('[data-d="pick/' + k + '"]')
@@ -1631,7 +2000,9 @@
     if (f.id === "riskForm") return simulate(data);
     if (f.id === "save") {
       save(data.name.trim() || "Strategy");
-      msg = "Strategy saved.";
+      compareSave = db.saves.length - 1;
+      msg =
+        "Saved in this browser. Replay a month to test a different decision.";
     }
     show();
   });
