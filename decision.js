@@ -580,6 +580,7 @@ function finance() {
         r.b.bridge ? "Emergency funding in use" : "No bridge outstanding",
       ],
     ) +
+    WineCosts.render(all, t, false) +
     card(
       "Funding and cost policy",
       fields(
@@ -1008,6 +1009,14 @@ document.addEventListener("keydown", (e) => {
 });
 let feedbackTimer;
 document.addEventListener("change", (e) => {
+  if (e.target.matches("#planner [data-cost-span]")) {
+    WineCosts.setSpan(e.target.value, false);
+    render();
+    document
+      .querySelector("#planner [data-cost-span]")
+      .focus({ preventScroll: true });
+    return;
+  }
   if (e.target.closest("#desk")) return;
   let el = e.target,
     { key: k, m, event, field } = el.dataset,

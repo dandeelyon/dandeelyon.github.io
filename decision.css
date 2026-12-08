@@ -1705,3 +1705,21 @@ input:invalid {
  #learning.justClosed .lcNew{animation:lcDraw .85s ease-out both}
  @keyframes lcDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 }
+
+/* Compare unit economics without scrolling across the three wines. */
+.skuReport,.skuGrid,.skuControls,.skuCard,.skuReport details{min-width:0}
+.skuGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.skuCard{border:1px solid #cfdddd;border-top:4px solid #42858d;border-radius:9px;padding:16px;font-variant-numeric:tabular-nums}
+.skuCard small{display:block;color:#315d62}
+.skuCard strong{display:inline-block;font-size:1.9rem;margin:8px 4px 4px 0}
+.skuCard dl{margin:10px 0 0}
+.skuCard dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:6px 0;border-top:1px solid #e2eaea}
+.skuCard dd{margin:0;font-weight:600}
+.skuControls{display:flex;flex-wrap:wrap;gap:10px;max-width:100%}
+.skuControls label,.skuControls select{min-width:0;max-width:100%}
+.skuTotal{background:#172b38;color:#fff;padding:14px;border-radius:8px}
+.skuReport details{margin-top:8px;padding:12px;border:1px solid #cfdddd;border-radius:8px}
+.skuReport summary{cursor:pointer;color:#315d62;font-weight:600}
+.skuReport .scroll{max-width:100%;overflow:auto}
+@media(max-width:850px){.skuGrid{grid-template-columns:1fr}.skuCard{padding:12px}}
+@media(max-width:600px){#desk .sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#desk .sub button{min-height:40px}}

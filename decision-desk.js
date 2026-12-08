@@ -1497,6 +1497,7 @@
       headline("Net earnings", r.profit, direction) +
       row("Sales", r.revenue, "0:0") +
       row("Cost of sales", -r.cogs, "0:1") +
+      button("COGS by wine →", "panel/COGS") +
       row("Gross profit · " + margin, r.gross, "0:2", true) +
       row("Overhead", -r.exp.overhead, "0:3") +
       row(
@@ -2796,8 +2797,8 @@
       careerPanel(g) +
       '<div class="row sub">' +
       join(
-        ["Inbox", "Finance", "Scorecard", "Ledger", "Strategies"].map((s) =>
-          button(s, "panel/" + s, panel === s),
+        ["Inbox", "Finance", "COGS", "Scorecard", "Ledger", "Strategies"].map(
+          (s) => button(s, "panel/" + s, panel === s),
         ),
       ) +
       '</div><div class="closeNotice" role="status">' +
@@ -2807,7 +2808,7 @@
         ? m === 18
           ? ""
           : classroom(g, v)
-        : panel === "Finance"
+        : panel === "Finance" || panel === "COGS"
           ? ""
           : m
             ? healthStrip(v, m)
@@ -2821,12 +2822,28 @@
       {
         Inbox: () => inbox(g, v, m),
         Finance: () => financials(g, v, m, true),
+        COGS: () =>
+          WineCosts.render(
+            v.rows,
+            period < 0 ? Math.max(0, m - 1) : period,
+            true,
+          ) + button("View financial statements", "panel/Finance"),
         Scorecard: () => (m === 18 ? scorecard(v, m) : mandate(v, m)),
         Ledger: () => ledger(v, m),
         Strategies: () => strategies(g, v, m),
       }[panel]();
   }
   $("desk").addEventListener("change", (e) => {
+    if (e.target.id === "costMonth" || e.target.matches("[data-cost-span]")) {
+      const month = e.target.id === "costMonth";
+      if (month) period = Number(e.target.value);
+      else WineCosts.setSpan(e.target.value, true);
+      show();
+      document
+        .querySelector(month ? "#costMonth" : "#desk [data-cost-span]")
+        .focus({ preventScroll: true });
+      return;
+    }
     if (e.target.matches("[data-order]"))
       return adjust(e.target.id, e.target.dataset.order, e.target.value, true);
     if (e.target.matches("[data-policy]"))
