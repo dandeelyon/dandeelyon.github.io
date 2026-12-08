@@ -85,6 +85,8 @@ function control(k, title, options = null, m = t) {
     dis = m < start ? "disabled" : "",
     attr = `data-key="${k}" data-m="${m}" ${dis}`,
     [lo, hi] = W.limits[k];
+  if (k.startsWith("batch"))
+    return `<label>${title}<input type="number" ${attr} min="0" max="${hi}" placeholder="Automatic" value="${v < 0 ? "" : v}" title="Leave blank for automatic scheduling or enter a bottle count"></label>`;
   return `<label>${title}${options ? `<select ${attr}>${join(options.map((s, i) => opt(i, s, i === v)))}</select>` : `<input type="number" ${attr} required min="${lo}" max="${hi}" value="${v}" title="Whole numbers from ${lo} to ${hi}">`}</label>`;
 }
 const yn = ["No", "Yes"],
@@ -406,7 +408,7 @@ function production() {
           ].map(n),
         ]),
       ) +
-        "<p>Automatic scheduling targets next month’s orders plus additional cover at the following two months’ average demand, less expected remaining stock. Set a batch to override automatic limits. Use −1 for automatic, 0 to pause.</p>" +
+        "<p>Automatic scheduling targets next month’s orders plus additional cover at the following two months’ average demand, less expected remaining stock. Set a batch to override automatic limits. Leave the batch blank for automatic scheduling. Enter zero to pause.</p>" +
         `<div class="three">${join(wines.map((w, i) => `<div><b>${w.short}</b>${fields(control("cap" + i, "Auto ceiling"), control("batch" + i, "Batch · once"))}</div>`))}</div>`,
     ) +
     card(
@@ -1019,7 +1021,7 @@ document.addEventListener("change", (e) => {
     edit = false;
   if (k && +m >= start) {
     remember();
-    (p.changes[m] ??= {})[k] = +v;
+    (p.changes[m] ??= {})[k] = k.startsWith("batch") && v === "" ? -1 : +v;
     edit = true;
   }
   if (event && p.events[event].start >= start) {

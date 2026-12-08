@@ -68,7 +68,14 @@
   function describe(d) {
     return (
       Object.entries(d.changes)
-        .map(([k, v]) => names[k] + " · " + (options[k]?.[v] ?? n(v)))
+        .map(
+          ([k, v]) =>
+            names[k] +
+            " · " +
+            (k.startsWith("batch") && v === -1
+              ? "Team schedule"
+              : (options[k]?.[v] ?? n(v))),
+        )
         .join("　") || "Carry forward the incoming policy"
     );
   }
@@ -77,15 +84,416 @@
       rows = W.run(p, 24);
     return { p, rows, ...C.score(rows) };
   }
-  function custom(m, plan) {
-    let a = W.policy(plan, m),
-      keys = Object.keys(names).filter(
-        (k) =>
-          (!k.startsWith("tons") || m % 12 === 5) &&
-          (k !== "repair" || m >= 6) &&
-          (k !== "hotel" || m === 10),
+  // Keep the board response separate from temporary cellar instructions.
+  // Old drafts contain only changes, including any explicit preset batches.
+  function legacyOrders(d) {
+    if (d?.label !== "Custom policy") return {};
+    return Object.fromEntries(
+      wines.flatMap((_, i) =>
+        d.changes["batch" + i] >= 0
+          ? [[i, "qty:" + d.changes["batch" + i]]]
+          : [],
+      ),
+    );
+  }
+  function orders(g, base, orders, teams = {}) {
+    const m = g.history.length,
+      changes = { ...base.changes, ...teamChanges(m, teams) };
+    const rows = W.run(C.plan(g.history, { changes }, g.seed), m + 2);
+    wines.forEach((_, i) => {
+      const instruction = orders[i],
+        key = "batch" + i;
+      if (!instruction) return;
+      if (instruction === "auto") {
+        delete changes[key];
+        return;
+      }
+      if (instruction.startsWith("qty:")) {
+        changes[key] = Number(instruction.slice(4));
+        return;
+      }
+      const now = rows[m].products[i],
+        next = rows[m + 1].products[i];
+      // This month's shortages cannot be filled by a batch released next month.
+      const extra = Math.ceil(
+        ((now.demand + next.demand) * Number(instruction)) / 100,
       );
-    return `<details><summary>Set a custom response</summary><p>Batch −1 schedules automatically. Batches, expansion, capital purchases and debt transactions apply once. Other changes persist. Signed contracts stay binding.</p><form id="custom">${fields(...keys.map((k) => (options[k] ? `<label>${names[k]}<select name="${k}">${join(options[k].map((s, i) => opt(i, s, i === a[k])))}</select></label>` : num(k, a[k], ...W.limits[k], names[k]))))}<button class="primary">Select custom response</button></form></details>`;
+      changes[key] = Math.min(
+        W.limits[key][1],
+        Math.max(0, next.demand + extra - now.fg),
+      );
+    });
+    return { ...base, base, orders, teams, changes };
+  }
+  function cellar(g, m) {
+    const d = g.draft;
+    if (!d)
+      return "<p>Choose a response above to brief your teams. You can accept their plan or adjust sales, cash, production and seasonal contracts.</p>";
+    const rows = W.run(C.plan(g.history, d, g.seed), m + 2),
+      r = rows[m];
+    return (
+      '<section class="cellar"><small>Cellar team · ' +
+      date(m) +
+      "</small><h3>Bottling orders</h3><p>Leave the schedule to your team or set a buffer for individual wines. These orders apply this month only. Bottles become available in " +
+      date(m + 1) +
+      ".</p>" +
+      wines
+        .map((w, i) => {
+          const key = "batch" + i,
+            order = (d.orders || legacyOrders(d))[i] || "",
+            base = (d.base || d).changes[key],
+            b = r.products[i],
+            next = rows[m + 1].products[i],
+            fixed = order.startsWith("qty:");
+          const options = [
+            [
+              "",
+              base >= 0
+                ? "Follow response · " + n(base) + " bottles"
+                : "Let the team schedule",
+            ],
+            ...(base >= 0 ? [["auto", "Let the team schedule"]] : []),
+            ...[5, 10, 15, 20, 30].map((x) => [
+              String(x),
+              x + "% demand buffer",
+            ]),
+            ["qty:0", "Skip bottling"],
+            ...(fixed && order !== "qty:0"
+              ? [[order, "Order " + n(+order.slice(4)) + " bottles"]]
+              : []),
+          ];
+          const shortfall =
+            order && !fixed && order !== "auto"
+              ? Math.max(
+                  0,
+                  next.demand +
+                    Math.ceil(
+                      ((b.demand + next.demand) * Number(order)) / 100,
+                    ) -
+                    b.fg -
+                    b.packed,
+                )
+              : 0;
+          return (
+            '<div class="wineOrder"><label>' +
+            esc(w.name) +
+            '<select id="wine' +
+            i +
+            '" data-order="' +
+            i +
+            '">' +
+            options.map(([k, label]) => opt(k, label, k === order)).join("") +
+            "</select></label><div><strong>" +
+            n(b.packed) +
+            " bottles planned</strong><br>" +
+            n(b.fg) +
+            " left after forecast shipments · " +
+            n(next.demand) +
+            " expected next month</div>" +
+            (b.requested > b.packed || shortfall
+              ? '<p role="status">Supply or capacity limits this order. ' +
+                n(Math.max(shortfall, b.requested - b.packed)) +
+                " bottles beyond the plan.</p>"
+              : "") +
+            (b.lost
+              ? "<p>Current orders exceed ready stock. This batch arrives next month.</p>"
+              : "") +
+            '<details><summary>Specify bottles</summary><form data-exact="' +
+            i +
+            '"><label>One-time order for ' +
+            esc(w.short) +
+            '<input type="number" required min="0" max="9000" step="1" value="' +
+            b.requested +
+            '"></label><button>Set quantity</button></form></details></div>'
+          );
+        })
+        .join("") +
+      "<details><summary>How the team sizes a batch</summary><p>A buffer adds a percentage of this month’s and next month’s combined forecast to next month’s needs. The team subtracts ready stock left after this month’s shipments and rounds up to whole bottles. A 15% buffer is a demand allowance, not a probability. Wine availability and line capacity limit actual output.</p><p>Changing strategy recalculates buffer orders. Exact quantities stay fixed. Choosing Follow response uses the batch specified in that response.</p></details></section>"
+    );
+  }
+  // Each instruction changes the same policy fields used by the monthly engine.
+  // An empty selection inherits the current response, including carried policy.
+  function departments(m) {
+    return [
+      [
+        "Sales",
+        "Prices, marketing and customers",
+        "Price and discounts affect orders and contribution. Longer wholesale terms delay collections. Hotel commitments take precedence.",
+        [
+          [
+            "prices",
+            "List prices",
+            [
+              ["Encourage volume", { price0: 44, price1: 30, price2: 62 }],
+              ["Opening prices", { price0: 48, price1: 32, price2: 68 }],
+              ["Premium positioning", { price0: 55, price1: 37, price2: 76 }],
+            ],
+          ],
+          [
+            "reach",
+            "Monthly marketing",
+            [
+              ["Reduce spending", { marketing: 2800 }],
+              ["Opening budget", { marketing: 4800 }],
+              ["Acquire customers", { marketing: 9500 }],
+            ],
+          ],
+          [
+            "channels",
+            "Channel emphasis",
+            [
+              ["Reward members", { priority: 0, discount1: 23 }],
+              ["Favor the tasting room", { priority: 1, discount0: 4 }],
+              ["Expand wholesale", { priority: 2, discount2: 48 }],
+            ],
+          ],
+          [
+            "terms",
+            "Wholesale collection",
+            [1, 2, 3].map((terms) => [30 * terms + " days", { terms }]),
+          ],
+        ],
+      ],
+      [
+        "Finance",
+        "Cash reserve and borrowing",
+        "The credit line can draw automatically to meet the reserve. Debt instructions apply once. Repayment is limited to outstanding debt and can trigger another draw.",
+        [
+          [
+            "reserve",
+            "Target cash reserve",
+            [25000, 45000, 95000].map((buffer) => [
+              "Hold $" + n(buffer),
+              { buffer },
+            ]),
+          ],
+          [
+            "fund",
+            "Debt this month",
+            [
+              ["No voluntary transaction", { draw: 0, repay: 0, bridgePay: 0 }],
+              ["Draw $50,000", { draw: 50000, repay: 0, bridgePay: 0 }],
+              ["Draw $100,000", { draw: 100000, repay: 0, bridgePay: 0 }],
+              ["Clear the revolver", { draw: 0, repay: 200000, bridgePay: 0 }],
+              [
+                "Clear emergency debt",
+                { draw: 0, repay: 0, bridgePay: 400000 },
+              ],
+              [
+                "Clear both facilities",
+                { draw: 0, repay: 200000, bridgePay: 400000 },
+              ],
+            ],
+          ],
+        ],
+      ],
+      [
+        "Operations",
+        "Stock, line capacity and priorities",
+        "Stock cover guides automatic bottling. Mobile capacity costs $2.75 per bottle used. Cellar priority determines which wine gets scarce processing capacity first.",
+        [
+          [
+            "cover",
+            "Ongoing stock target",
+            [1, 2, 3].map((cover) => [
+              cover + " month" + (cover === 1 ? "" : "s"),
+              { cover },
+            ]),
+          ],
+          [
+            "priority",
+            "Process first",
+            wines.map((w, first) => [w.short, { first }]),
+          ],
+          [
+            "mobile",
+            "Mobile bottling",
+            [0, 1500, 2500, 4000].map((outsourcing) => [
+              outsourcing
+                ? n(outsourcing) + " slots per month"
+                : "In-house only",
+              { outsourcing },
+            ]),
+          ],
+          ...(m >= 6 && m <= 8
+            ? [
+                [
+                  "service",
+                  "Line repair",
+                  [
+                    ["Authorize repair if needed", { repair: 1 }],
+                    ["Defer repair", { repair: 0 }],
+                  ],
+                ],
+              ]
+            : []),
+          ...(m >= 13
+            ? [
+                [
+                  "expand",
+                  "Capital this month",
+                  [
+                    ["No new line", { line: 0 }],
+                    [
+                      "Install 1,500 extra slots next month · $115,000",
+                      { line: 1 },
+                    ],
+                  ],
+                ],
+              ]
+            : []),
+        ],
+      ],
+      ...(m % 12 === 5
+        ? [
+            [
+              "Growers",
+              "Sign fruit commitments",
+              "June contracts bind this harvest. September Pinot and Chardonnay share crush capacity. Cabernet arrives in October. Rejected fruit still costs money.",
+              [
+                [
+                  "fruit",
+                  "Contract mix",
+                  [
+                    ["Smaller harvest", { tons0: 16, tons1: 15, tons2: 11 }],
+                    ["Balanced supply", { tons0: 21, tons1: 20, tons2: 15 }],
+                    ["Emphasize Pinot", { tons0: 27, tons1: 18, tons2: 17 }],
+                    [
+                      "Emphasize Chardonnay",
+                      { tons0: 19, tons1: 28, tons2: 14 },
+                    ],
+                  ],
+                ],
+              ],
+            ],
+          ]
+        : []),
+    ];
+  }
+  function teamChanges(m, teams) {
+    const changes = {};
+    for (const [, , , groups] of departments(m))
+      for (const [id, , choices] of groups) {
+        const choice = choices[teams[id]];
+        if (!choice) continue;
+        // Only the selected channel discount changes. Other channels retain their terms.
+        Object.assign(changes, choice[1]);
+      }
+    return changes;
+  }
+  function teamsPanel(g, m) {
+    const d = g.draft;
+    if (!d) return "";
+    const policy = W.policy(C.plan(g.history, d, g.seed), m);
+    return (
+      '<section class="teamDesk"><small>Department instructions · optional</small><h3>Brief your team</h3><p>Your team follows the selected response unless you give separate instructions. These take priority if you change your response. Policies carry forward until revised. Open Laboratory offers full controls in a separate plan.</p>' +
+      departments(m)
+        .map(([name, title, help, groups]) => {
+          let count = groups.filter(
+            ([id]) => d.teams?.[id] !== undefined && d.teams[id] !== "",
+          ).length;
+          return (
+            '<details data-team="' +
+            name +
+            '"><summary>' +
+            name +
+            " · " +
+            title +
+            (count ? " (" + count + " set)" : "") +
+            "</summary><p>" +
+            help +
+            "</p>" +
+            groups
+              .map(([id, label, choices]) => {
+                const picked = d.teams?.[id] ?? "",
+                  keys = [
+                    ...new Set(choices.flatMap(([, v]) => Object.keys(v))),
+                  ];
+                const values = Object.fromEntries(
+                  keys.map((k) => [k, policy[k]]),
+                );
+                return (
+                  "<label>" +
+                  label +
+                  '<select id="team-' +
+                  id +
+                  '" data-policy="' +
+                  id +
+                  '">' +
+                  opt("", "Follow the response", picked === "") +
+                  choices
+                    .map(([title, changes], j) =>
+                      opt(j, title, picked === String(j)),
+                    )
+                    .join("") +
+                  '</select></label><p class="effective">' +
+                  describe({ changes: values }) +
+                  "</p>"
+                );
+              })
+              .join("") +
+            "</details>"
+          );
+        })
+        .join("") +
+      "</section>"
+    );
+  }
+  function adjust(id, key, value, cellarChange) {
+    const g = db.game,
+      d = g.draft;
+    const opened = Array.from(
+      document.querySelectorAll("details[data-team][open]"),
+      (el) => el.dataset.team,
+    );
+    const old = $(id).getBoundingClientRect().top;
+    g.draft = orders(
+      g,
+      d.base || d,
+      cellarChange
+        ? { ...(d.orders || legacyOrders(d)), [key]: value }
+        : d.orders || legacyOrders(d),
+      cellarChange ? d.teams || {} : { ...d.teams, [key]: value },
+    );
+    msg = "";
+    show();
+    for (const name of opened) {
+      const el = document.querySelector('details[data-team="' + name + '"]');
+      if (el) el.open = true;
+    }
+    $(id).focus({ preventScroll: true });
+    window.scrollBy(0, $(id).getBoundingClientRect().top - old);
+  }
+  function playAgain() {
+    const g = db.game,
+      m = g.history.length,
+      d = $("restartDialog");
+    d.innerHTML =
+      "<small>Synthetic Cellars · " +
+      seasonName(g) +
+      '</small><h2 id="restartTitle">Play again</h2><p>' +
+      m +
+      " of 18 months closed. Your current run and pending decision will be saved in Strategies before you switch." +
+      (persist
+        ? " Saves stay in this browser."
+        : " Storage is unavailable. Saves last only for this session.") +
+      "</p>" +
+      button("Restart this vintage", "same", true) +
+      "<p>Start in January with the same conditions. Try a different strategy.</p>" +
+      button("Start a new vintage", "shuffle") +
+      "<p>Start in January with different market and harvest conditions.</p>" +
+      (m
+        ? '<label>Or return to a closed month<select id="restartMonth">' +
+          dateOptions(0, m, m - 1) +
+          "</select></label>" +
+          button("Replay from this month", "rewindHere")
+        : "") +
+      (db.saves.length
+        ? button("Resume last saved run", "resume/" + (db.saves.length - 1)) +
+          button("View saved games", "savedGames")
+        : "") +
+      button("Keep playing", "dismiss");
+    d.showModal();
   }
   function scorecard(v, m) {
     return card(
@@ -397,6 +805,7 @@
       button("Review my season", "dismiss", true) +
       button("Explore financials", "finishFinance") +
       button("Play another vintage", "shuffle") +
+      button("Replay this vintage", "same") +
       "</div>";
     d.showModal();
   }
@@ -755,6 +1164,39 @@
             " missed bottles.</p><p>" +
             last.warnings.join(" ") +
             "</p>" +
+            "<details><summary>Department reports</summary><p><b>Sales</b> · " +
+            n(last.sold) +
+            " of " +
+            n(last.demand) +
+            " bottles shipped. " +
+            money(last.b.ar) +
+            " still to collect.</p><p><b>Cellar</b> · " +
+            last.products
+              .map(
+                (p, i) =>
+                  wines[i].short +
+                  " " +
+                  n(p.packed) +
+                  " bottled, " +
+                  n(p.fg) +
+                  " ready",
+              )
+              .join(" · ") +
+            ".</p><p><b>Finance</b> · " +
+            money(last.b.cash) +
+            " cash, " +
+            money(last.b.ap) +
+            " payable and " +
+            money(last.b.bridge) +
+            " emergency borrowing outstanding.</p>" +
+            (last.products.some((p) => p.fruit)
+              ? "<p><b>Growers</b> · " +
+                n(sum(last.products, (p) => p.fruit - p.rejected)) +
+                " kg accepted, " +
+                n(sum(last.products, (p) => p.rejected)) +
+                " kg rejected.</p>"
+              : "") +
+            "</details>" +
             button("Trace an earlier decision", "panel/Ledger"),
         )
       : "";
@@ -773,7 +1215,7 @@
           "</p>" +
           button("View trend", "trend") +
           button("Inspect financial statements", "panel/Finance") +
-          "</div>" +
+          "</div><h3>Choose a response</h3><p>Then brief individual teams or go straight to review. Nothing is final until you close the month.</p>" +
           join(
             orderedChoices(choices, m, g.seed).map(
               ([[s, a], i]) =>
@@ -787,20 +1229,35 @@
                 s +
                 "</b><span>" +
                 describe({ changes: a }) +
-                "</span></button>",
+                "</span></button>" +
+                (g.draft?.id === i
+                  ? '<div class="row nextSteps">' +
+                    button("Brief teams ↓", "briefTeams") +
+                    button("Bottling orders ↓", "visitCellar") +
+                    button("Review ↓", "reviewDraft") +
+                    "</div>"
+                  : ""),
             ),
           ) +
-          custom(m, C.plan(g.history, g.draft, g.seed)) +
           (g.draft
-            ? '<div class="item"><small>Ready to commit</small><h3>' +
+            ? '<button class="reviewJump" data-d="reviewDraft">Review and close ↓</button>'
+            : "") +
+          teamsPanel(g, m) +
+          cellar(g, m) +
+          (g.draft
+            ? '<div class="item" id="finalOrders" tabindex="-1"><small>Final instructions · review before closing</small><h3>' +
               esc(g.draft.label) +
               "</h3><p>" +
               describe(g.draft) +
+              (Object.values(g.draft.teams || {}).some(Boolean) ||
+              Object.values(g.draft.orders || {}).some(Boolean)
+                ? "</p><p>Includes separate team instructions. Where they overlap, the instructions shown here take priority."
+                : "") +
               "</p>" +
               button("Close " + date(m) + " and advance →", "advance", true) +
               "</div>"
-            : "<p>Choose a response or set your own policy. Close the month to see the consequences.</p>") +
-          "<p>Drafts never change the outlook. You can reconsider until close.</p>",
+            : "") +
+          "<p>Review the combined instructions before closing. Results appear after the month closes.</p>",
       ) +
       lastClose +
       "</div><div>" +
@@ -963,6 +1420,15 @@
       }[panel]();
   }
   $("desk").addEventListener("change", (e) => {
+    if (e.target.matches("[data-order]"))
+      return adjust(e.target.id, e.target.dataset.order, e.target.value, true);
+    if (e.target.matches("[data-policy]"))
+      return adjust(
+        e.target.id,
+        e.target.dataset.policy,
+        e.target.value,
+        false,
+      );
     const id = e.target.id;
     if (!["inspectMonth", "traceMonth", "metricLine"].includes(id)) return;
     if (id === "inspectMonth") period = +e.target.value;
@@ -1004,6 +1470,40 @@
       g = db.game,
       m = g.history.length;
     msg = "";
+    if (a === "briefTeams" || a === "visitCellar") {
+      const section = document.querySelector(
+        a === "briefTeams" ? ".teamDesk" : ".cellar",
+      );
+      if (section) {
+        section.tabIndex = -1;
+        section.focus({ preventScroll: true });
+        section.scrollIntoView({ block: "start" });
+      }
+      return;
+    }
+    if (a === "reviewDraft") {
+      $("finalOrders").focus();
+      $("finalOrders").scrollIntoView({ block: "center" });
+      return;
+    }
+    if (a === "restart") {
+      playAgain();
+      return;
+    }
+    const restart = $("restartDialog");
+    if (restart.open) restart.close();
+    if (a === "savedGames") {
+      mode = "challenge";
+      a = "panel";
+      k = "Strategies";
+    }
+    const rewindAt =
+      a === "rewindHere"
+        ? +$("restartMonth").value
+        : a === "replay"
+          ? +$("rewind").value
+          : 0;
+    if (a === "rewindHere") a = "replay";
     if ($("seasonResult").open) $("seasonResult").close();
     if (a === "trend")
       return document
@@ -1041,7 +1541,12 @@
         "Continue current policy",
         {},
       ];
-      g.draft = { id: +k, label, changes };
+      g.draft = orders(
+        g,
+        { id: +k, label, changes },
+        g.draft?.orders || legacyOrders(g.draft),
+        g.draft?.teams || {},
+      );
       msg = "";
     }
     if (a === "advance" && g.draft && m < 18) {
@@ -1054,7 +1559,19 @@
       msg = `${date(m)} closed · ${money(x.profit)} earnings · ${n(x.lost)} missed bottles · ${money(x.b.cash)} cash.`;
     }
     if (["resume", "replay", "new", "shuffle", "same"].includes(a)) {
-      save("Automatic " + (db.saves.length + 1) + " · " + m + " closed");
+      save(
+        seasonName(g) + " · " + m + " closed · save " + (db.saves.length + 1),
+      );
+      mode = "challenge";
+      job++;
+      busy = false;
+      result = null;
+      let nextSeed = g.seed || 0;
+      const used = new Set(db.saves.map((s) => s.game.seed || 0));
+      do {
+        nextSeed = ((nextSeed + 7919) % 999983) + 1;
+      } while (used.has(nextSeed) && used.size < 999983);
+      msg = "Previous run saved in Strategies.";
       selected = period = traceMonth = -1;
       seriesKey = defaultSeries(1);
       statementTab = 0;
@@ -1064,17 +1581,12 @@
           : ["new", "same", "shuffle"].includes(a)
             ? {
                 ...blank(),
-                seed:
-                  a === "shuffle"
-                    ? (((g.seed || 0) + 7919) % 999983) + 1
-                    : a === "same"
-                      ? g.seed
-                      : 0,
+                seed: a === "shuffle" ? nextSeed : a === "same" ? g.seed : 0,
               }
             : {
                 seed: g.seed,
-                history: g.history.slice(0, +$("rewind").value),
-                draft: clone(g.history[+$("rewind").value]),
+                history: g.history.slice(0, rewindAt),
+                draft: clone(g.history[rewindAt]),
               };
       panel = "Inbox";
     }
@@ -1109,24 +1621,17 @@
     e.preventDefault();
     let f = e.target,
       data = Object.fromEntries(new FormData(f));
+    if (f.hasAttribute("data-exact"))
+      return adjust(
+        "wine" + f.dataset.exact,
+        f.dataset.exact,
+        "qty:" + Number(f.querySelector("input").value),
+        true,
+      );
     if (f.id === "riskForm") return simulate(data);
     if (f.id === "save") {
       save(data.name.trim() || "Strategy");
       msg = "Strategy saved.";
-    }
-    if (f.id === "custom") {
-      let g = db.game,
-        m = g.history.length,
-        a = W.policy(C.plan(g.history, null, g.seed), m);
-      g.draft = {
-        label: "Custom policy",
-        changes: Object.fromEntries(
-          Object.entries(data)
-            .filter(([k, v]) => +v !== a[k])
-            .map(([k, v]) => [k, +v]),
-        ),
-      };
-      msg = "Custom response selected. Close the month to put it into effect.";
     }
     show();
   });

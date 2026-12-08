@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Synthetic Cellars · Executive Decision Lab · Daniel Dycus</title>
-    <link rel="stylesheet" href="decision.css?season=1" />
+    <link rel="stylesheet" href="decision.css?teams=3" />
     <script defer src="decision-engine.js"></script>
-    <script defer src="decision.js?season=1"></script>
-    <script defer src="decision-challenge.js?season=1"></script>
+    <script defer src="decision.js?teams=3"></script>
+    <script defer src="decision-challenge.js?teams=3"></script>
     <script defer src="decision-risk.js"></script>
-    <script defer src="decision-desk.js?season=1"></script>
+    <script defer src="decision-desk.js?teams=3"></script>
     <link rel="stylesheet" href="lab-guide.css" />
     <script defer src="lab-guide.js?edition=editorial"></script>
   </head>
@@ -36,7 +36,10 @@
       <div id="modes" class="row">
         <button data-d="planner" class="primary">Open Laboratory</button
         ><button data-d="challenge">Guided Challenge</button
-        ><button data-d="risk">Monte Carlo risk</button>
+        ><button data-d="risk">Monte Carlo risk</button
+        ><button class="restartGame" data-d="restart" aria-haspopup="dialog">
+          ↻ Play again
+        </button>
       </div>
       <section id="desk" hidden></section>
       <div id="planner">
@@ -55,6 +58,7 @@
       </div>
     </main>
     <dialog id="seasonResult" aria-labelledby="awardTitle"></dialog>
+    <dialog id="restartDialog" aria-labelledby="restartTitle"></dialog>
     <dialog id="modal"></dialog>
   </body>
 </html>
