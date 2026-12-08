@@ -21,7 +21,7 @@ const extra = {
   ],
   12: [
     ["Trained-panel thesis", "https://hdl.handle.net/2376/101297"],
-    ["Virtual sensory study", "smoke.html"],
+    ["Smoke Sensory", "smoke.html"],
   ],
   "09": [["Thesis code", "https://github.com/dandeelyon/SVM-SVD"]],
   22: [

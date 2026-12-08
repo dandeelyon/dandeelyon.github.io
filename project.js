@@ -16,7 +16,7 @@ const detail = {
     method:
       "Gas chromatography–mass spectrometry supplied chemical measurements. Principal components summarized the main directions of variation across samples.",
     outcome:
-      "Our 2012 conference abstract documents the collaboration. I returned to principal components years later when comparing sensory treatments in SmokeSensory.",
+      "Our 2012 conference abstract documents the collaboration. I returned to principal components years later when comparing sensory treatments in Smoke Sensory.",
     evidence: [
       [
         "University of Tennessee · Drake’s work on emergence and community assembly",

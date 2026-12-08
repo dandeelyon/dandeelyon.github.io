@@ -133,7 +133,7 @@ function draw() {
   $("scale").textContent =
     "Vertical range " +
     lo.toFixed(2) +
-    " – " +
+    " to " +
     hi.toFixed(2) +
     " rating units · " +
     obs.length +

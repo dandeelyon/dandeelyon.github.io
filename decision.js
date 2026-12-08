@@ -169,7 +169,7 @@ function executive() {
   let action = (s, d, b) =>
     `<div class="item"><h3>${s}</h3><p>${d}</p>${b}</div>`;
   return (
-    `<div class="bar"><p>${start ? "Review the updated forecast, adjust future decisions and close the next month." : "Try authorizing a July line repair in Production. Compare earnings, then close January to roll the plan forward."}</p>${comparator()}</div><p>Forecast totals and changes against ${refName.toLowerCase()} · ${date(start)} – ${date(end - 1)}</p>` +
+    `<div class="bar"><p>${start ? "Review the updated forecast, adjust future decisions and close the next month." : "Try authorizing a July line repair in Production. Compare earnings, then close January to roll the plan forward."}</p>${comparator()}</div><p>Forecast totals and changes against ${refName.toLowerCase()} · ${date(start)}–${date(end - 1)}</p>` +
     stats(
       ["Net sales", short(A.revenue), delta(A.revenue - B.revenue)],
       ["Gross margin", pct(A.margin), delta(A.margin - B.margin, pp)],
@@ -647,7 +647,7 @@ function scenarios() {
             "Original baseline",
             "No response",
             ...(pinned ? ["Saved plan"] : []),
-            "Δ vs " + refName,
+            "Δ vs. " + refName,
           ],
           measures.map(([s, k, f, g]) => [
             s,
@@ -727,7 +727,7 @@ function performance() {
           ["Objective", "Target", "Working plan", "Assessment"],
           [
             [
-              "Earnings vs no response",
+              "Earnings vs. no response",
               "Above $0",
               money(A.profit - D.profit),
               A.profit > D.profit,
@@ -840,7 +840,7 @@ function render(msg = "", editing = false) {
     );
   if (!editing)
     $("time").innerHTML =
-      `<div class="bar"><div class="row"><label>Inspect month <select id="month">${dateOptions(0, end, t)}</select></label>${btn("‹", "prev")}${btn("›", "next")}</div><div class="row"><span class="note">${date(start)} – ${date(end - 1)}　·　${start} closed</span>${btn("Close " + date(start) + " →", "close", "primary")}</div></div>`;
+      `<div class="bar"><div class="row"><label>Inspect month <select id="month">${dateOptions(0, end, t)}</select></label>${btn("‹", "prev")}${btn("›", "next")}</div><div class="row"><span class="note">${date(start)}–${date(end - 1)}　·　${start} closed</span>${btn("Close " + date(start) + " →", "close", "primary")}</div></div>`;
   $("notice").textContent = msg;
   $("notice").classList.toggle("feedback", editing);
   const content = [
@@ -968,7 +968,7 @@ document.addEventListener("click", (e) => {
       W.close(p);
       let x = W.run(p, start + 1)[start];
       state.t = start + 1;
-      msg = `${date(start)} closed · ${n(x.demand)} bottles requested vs ${n(sum(x.lines, (l) => l.forecast))} forecast · ${money(x.profit)} earnings. See Performance for history.`;
+      msg = `${date(start)} closed · ${n(x.demand)} bottles requested vs. ${n(sum(x.lines, (l) => l.forecast))} forecast · ${money(x.profit)} earnings. See Performance for history.`;
       top = true;
     }
     if (a === "restart") {
@@ -1065,7 +1065,7 @@ function schedule() {
       table(
         [
           "Month",
-          "Requested vs packed",
+          "Requested vs. packed",
           "Slots¹",
           "Packed",
           "Released",

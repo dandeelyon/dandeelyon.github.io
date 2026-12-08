@@ -197,7 +197,7 @@ const projects=[
  },
  {
   "id": "24",
-  "title": "Wildfire response and computational sensory science",
+  "title": "Smoke Sensory and wildfire response",
   "group": "Flagship",
   "copy": "I combined tasting records in Python and compared missing-data treatments in R. Permutation tests and sensory profiles helped distinguish changes in smoke and fruit character.",
   "demo": null,
@@ -319,7 +319,7 @@ const projects=[
  },
  {
   "id": "39",
-  "title": "Facility and preventative maintenance",
+  "title": "Facility and preventive maintenance",
   "group": "Supporting",
   "copy": "I managed preventive inspections and facility maintenance alongside production.",
   "demo": null,

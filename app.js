@@ -428,7 +428,7 @@ function clear() {
   fields.forEach((f) => (el(f).value = f === "query" ? "" : "All"));
 }
 function list() {
-  const q = el("query").value.toLowerCase().trim(),
+  const q = el("query").value.toLowerCase().replace(/\bsmoke(?=sensory\b)/g, "smoke ").trim(),
     match = (f, v) => el(f).value === "All" || v === el(f).value;
   const items = projects
     .filter((p) => {
@@ -582,7 +582,7 @@ const chapterLinks = [
   [],
   [
     ["Credentials", "#credentials"],
-    ["Nine-case matrix", "#matrix"],
+    ["Capability matrix", "#matrix"],
     ["Interactive models", "#lab"],
   ],
   [
@@ -600,7 +600,7 @@ const chapterLinks = [
   ],
   [
     ["Published data explorer", "#muscat"],
-    ["Smoke sensory explorer", "smoke.html"],
+    ["Smoke Sensory", "smoke.html"],
   ],
   [
     ["Missouri facility", "https://missouriwine.org/news/dive-deeper-gwi"],

@@ -215,7 +215,7 @@ function update() {
     ][view],
   );
   $("chartLabel").textContent =
-    "2025 / shaded window · " + months[rows[0].m] + " – " + months[N("month")];
+    "2025 / shaded window · " + months[rows[0].m] + "–" + months[N("month")];
   $("headline").textContent = [
     "Sales and operating profit",
     "Profit to operating cash",
@@ -429,7 +429,7 @@ function comparePeriod() {
   compareBox.innerHTML =
     "<small>Performance comparison</small><h2>" +
     months[start] +
-    " – " +
+    "–" +
     months[N("month")] +
     " / " +
     (products[N("sku")] || "All products") +
@@ -437,7 +437,7 @@ function comparePeriod() {
     (ok
       ? "<p>Compared with " +
         months[start - n] +
-        " – " +
+        "–" +
         months[start - 1] +
         " in the same synthetic year.</p>"
       : "<p>No full preceding window is available. Select a later month or a shorter period to compare.</p>") +

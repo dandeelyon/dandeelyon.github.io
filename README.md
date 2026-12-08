@@ -1,2 +1,2 @@
 # dandeelyon.github.io
-Professional portfolio — Business Transformation, Technology, Applied Analytics &amp; Research.
+Professional portfolio covering business transformation, technology, applied analytics and research.

@@ -34,7 +34,7 @@ const guide={
   "iot": "Industrial IoT",
   "yeast": "Yeast Blaster",
   "black": "Blackbird transformation",
-  "smoke": "Smoke sensory analytics",
+  "smoke": "Smoke Sensory",
   "enzyme": "Enzyme clarification",
   "mu": "Missouri pilot facility"
  },

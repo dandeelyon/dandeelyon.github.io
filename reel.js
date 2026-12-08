@@ -15,7 +15,7 @@
     [
       "smoke-view.jpg",
       "smoke.html",
-      "SmokeSensory",
+      "Smoke Sensory",
       "Rotate the sensory space and test paired differences using reviewed panel summaries.",
     ],
     [

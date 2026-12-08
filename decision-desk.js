@@ -235,7 +235,7 @@
               let s = W.summary(v.rows.slice(a, z + 1)),
                 q = W.summary(b.rows.slice(a, z + 1));
               return [
-                date(a) + (z > a ? " – " + date(z) : ""),
+                date(a) + (z > a ? "–" + date(z) : ""),
                 delta(s.profit - q.profit, money),
                 delta(s.cash - q.cash, money),
                 delta(s.inv - q.inv, money, 0),
@@ -409,7 +409,7 @@
       m = g.history.length,
       v = model(g);
     $("desk").innerHTML =
-      `<div class="bar"><small>General manager　/　${m} of 18 closed　/　${m === 18 ? "Handover" : date(m)}</small><span class="note">${persist ? "Saved in this browser" : "Storage unavailable · session only"}</span></div>${meter(m / 18)}<div class="row sub">${join(["Inbox", "Scorecard", "Ledger", "Strategies"].map((s) => button(s, "panel/" + s, panel === s)))}</div><div role="status">${msg}</div><p>${m === 18 ? "Final term results" : "January 2027 – June 2028 · closed results plus forecast using announced events and the pending response"}</p>` +
+      `<div class="bar"><small>General manager　/　${m} of 18 closed　/　${m === 18 ? "Handover" : date(m)}</small><span class="note">${persist ? "Saved in this browser" : "Storage unavailable · session only"}</span></div>${meter(m / 18)}<div class="row sub">${join(["Inbox", "Scorecard", "Ledger", "Strategies"].map((s) => button(s, "panel/" + s, panel === s)))}</div><div role="status">${msg}</div><p>${m === 18 ? "Final term results" : "January 2027 to June 2028 · closed results plus forecast using announced events and the pending response"}</p>` +
       stats(
         [
           m === 18 ? "Board score" : "Projected score",
@@ -521,14 +521,14 @@
         p: state.p,
         begin: state.p.actual.length,
         end: state.p.actual.length + 18,
-        title: "Scenario planner",
+        title: "Open Laboratory",
       };
     let hand = source === "handover" || m === 18;
     return {
       p: C.plan(g.history, g.draft),
       begin: hand ? 18 : 0,
       end: hand ? 24 : 18,
-      title: hand ? "Challenge handover" : "Executive Challenge",
+      title: hand ? "Challenge handover" : "Guided Challenge",
     };
   }
   function riskPage() {
@@ -537,7 +537,7 @@
     $("desk").innerHTML =
       card(
         "Monte Carlo simulation",
-        `<p>Stress the current policy across many possible futures. Use the same seed and starting month to compare strategies under identical draws.</p><form id="riskForm"><label>Operating plan <select id="riskSource" ${busy ? "disabled" : ""}>${opt("planner", "Scenario planner", source === "planner") + opt("challenge", db.game.history.length === 18 ? "Completed challenge · handover only" : "Challenge · remaining decisions held", source === "challenge") + opt("handover", "Challenge · six-month handover", source === "handover")}</select></label><p>${date(z.begin)} – ${date(z.end - 1)} · ${z.p.actual.length} previously closed months are fixed. ${source === "planner" ? "Uses the working plan." : "Includes the pending response and announced events only. Handover simulations also run all intervening months."}</p><fieldset ${busy ? "disabled" : ""}>${fields(num("count", settings.count, 50, 3000, "Trials"), num("seed", settings.seed, 0, 2147483647, "Random seed"), num("demand", settings.demand, 0, 50, "Demand CV %"), num("yield", settings.yield, 0, 50, "Yield CV %"), num("cost", settings.cost, 0, 50, "Input cost CV %"))}</fieldset>${busy ? button("Cancel run", "cancelRisk") : `<button class="primary">Run simulation</button>`}<span id="progress" role="status">${busy ? progress + " trials complete" : esc(err)}</span></form>`,
+        `<p>Stress the current policy across many possible futures. Use the same seed and starting month to compare strategies under identical draws.</p><form id="riskForm"><label>Operating plan <select id="riskSource" ${busy ? "disabled" : ""}>${opt("planner", "Open Laboratory", source === "planner") + opt("challenge", db.game.history.length === 18 ? "Completed challenge · handover only" : "Challenge · remaining decisions held", source === "challenge") + opt("handover", "Challenge · six-month handover", source === "handover")}</select></label><p>${date(z.begin)}–${date(z.end - 1)} · ${z.p.actual.length} previously closed months are fixed. ${source === "planner" ? "Uses the working plan." : "Includes the pending response and announced events only. Handover simulations also run all intervening months."}</p><fieldset ${busy ? "disabled" : ""}>${fields(num("count", settings.count, 50, 3000, "Trials"), num("seed", settings.seed, 0, 2147483647, "Random seed"), num("demand", settings.demand, 0, 50, "Demand CV %"), num("yield", settings.yield, 0, 50, "Yield CV %"), num("cost", settings.cost, 0, 50, "Input cost CV %"))}</fieldset>${busy ? button("Cancel run", "cancelRisk") : `<button class="primary">Run simulation</button>`}<span id="progress" role="status">${busy ? progress + " trials complete" : esc(err)}</span></form>`,
       ) +
       `<details><summary>Assumptions and risk definitions</summary><p>CV is standard deviation divided by mean. Multipliers are synthetic mean-one lognormal draws. A shared monthly demand shock affects all noncontract orders after bottling is scheduled. Its underlying normal shock has 0.65 monthly persistence. Hotel quantities stay fixed. Production responds to available stock. Future order forecasts retain the selected policy and learning from closed months.</p><p>Independent calendar-year shocks affect usable yield across wines and the cost of new fruit contracts, conversion and packaging. Signed prices and opening inventory costs stay fixed. A partial first year draws fresh factors for open activity. A factor has no effect if its transaction does not occur in the simulated window.</p><p>Each path uses the monthly operating engine and its reconciliation checks. No new discretionary decisions are made. Loss refers to total period earnings below zero. Reserve risk counts any open month ending below its selected reserve. Shortfall means new emergency funding after available revolving credit and planned financing. The bridge keeps reported cash nonnegative. Existing balances alone do not count as new funding. Handover risk counts only July–December 2028, including the effects of earlier months.</p><p>Percentiles interpolate sorted trials. Monthly bands are pointwise. The worst 5% mean uses the lowest rounded-up 5% of earnings observations. Frequencies are conditional simulation estimates with sampling error. Zero observed events does not rule out risk.</p></details>` +
       (same
