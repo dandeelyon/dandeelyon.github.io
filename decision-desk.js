@@ -895,7 +895,9 @@
       money(r.severance) +
       "</p><p><b>Career earnings · " +
       money(careerTotal(g) + r.paid) +
-      "</b></p></div>"
+      "</b></p>" +
+      button("Enter the Top 10", "ranks") +
+      "</div>"
     );
   }
   const questions = [
@@ -1024,6 +1026,161 @@
   const trophy =
     '<svg class="cup" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" opacity=".5"/><path d="M32 31H18Q18 55 39 55M68 31H82Q82 55 61 55M50 62V76M34 78H66" fill="none" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M29 23H71Q70 64 50 65Q30 64 29 23"/><path d="M50 32l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#172b38"/></svg>';
   const resultBody = (v, g) => outcome(g, v);
+  const boardURL =
+      "https://synthetic-cellars-top-ten.dandeelyon.workers.dev/scores",
+    identityKey = "synthetic.cellars.board.v1";
+  let requestNumber = 0;
+  function ownerKey() {
+    let key = localStorage.getItem(identityKey);
+    if (!key) {
+      key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) =>
+        x.toString(16).padStart(2, "0"),
+      ).join("");
+      localStorage.setItem(identityKey, key);
+    }
+    return key;
+  }
+  function finishedTerms() {
+    const g = db.game,
+      latest = g.history.length === 18 ? C.settlement(g, model(g).rows) : null;
+    return [...(g.record || []), ...(latest ? [latest] : [])];
+  }
+  const formatRank = (x) =>
+    "<span>" +
+    x.met +
+    " of " +
+    x.completed +
+    " targets met</span><span>" +
+    (x.average / 100).toFixed(2) +
+    " average</span><span>" +
+    money(x.paid) +
+    " earned</span>";
+  async function rankDialog(payload = null) {
+    const d = $("rankDialog"),
+      ticket = ++requestNumber,
+      terms = finishedTerms();
+    const title =
+      '<div class="bar"><small>Synthetic Cellars · Worldwide</small>' +
+      button("Close", "closeRanks") +
+      '</div><h2 id="rankTitle">Top 10 general managers</h2>';
+    if (!d.open) {
+      d.innerHTML = title + "<p>Checking the board minutes…</p>";
+      d.showModal();
+    }
+    d.setAttribute("aria-busy", "true");
+    try {
+      try {
+        if (!payload && localStorage.getItem(identityKey))
+          payload = { view: true, token: ownerKey() };
+      } catch {}
+      const res = await fetch(boardURL, {
+        method: payload ? "POST" : "GET",
+        ...(payload
+          ? {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            }
+          : {}),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      const data = await res.json();
+      if (ticket !== requestNumber) return;
+      if (!res.ok || !Array.isArray(data.entries))
+        throw Error(data.error || "Unavailable");
+      const alias =
+        payload?.name || data.entries.find((x) => x.mine)?.name || "";
+      d.innerHTML =
+        title +
+        '<p>The board remembers your best career. Even after changing the locks.</p><p role="status">' +
+        esc(data.message || "") +
+        "</p>" +
+        (data.entries.length
+          ? "<ol>" +
+            data.entries
+              .map(
+                (x, i) =>
+                  "<li><b>" +
+                  String(i + 1).padStart(2, "0") +
+                  "</b><div><strong>" +
+                  esc(x.name) +
+                  '</strong><div class="rankStats">' +
+                  formatRank(x) +
+                  "</div>" +
+                  (x.mine
+                    ? '<button data-remove="' +
+                      esc(x.name) +
+                      '">Remove my entry</button>'
+                    : "") +
+                  "</div></li>",
+              )
+              .join("") +
+            "</ol>"
+          : "<p>No scores yet. The corner office is available.</p>") +
+        (terms.length
+          ? '<form id="enterRank"><h3>Your completed contracts</h3><div class="rankStats">' +
+            formatRank(CellarRanks.result("GM", terms)) +
+            '</div><label>First name only<input name="alias" maxlength="24" required autocomplete="off" placeholder="First name" value="' +
+            esc(alias) +
+            '"></label><p>Posting shares your first name and game results with visitors. Your decisions and saves stay in this browser.</p><button class="primary">Post my score publicly</button></form>'
+          : "<p>Complete a contract to enter, or resume a finished game in Strategies.</p>") +
+        "<p>Ranked by targets met, contracts completed, average board score and personal game earnings, in that order. One best entry per browser profile. Earlier entries win exact ties.</p><details><summary>Privacy and fair play</summary><p>This is an honor board. Scores come from the player’s browser and identities are not verified. Only the ten leading entries are retained on the board. Posting sends your first name, contract scores, targets met, game pay and a random editing key to the leaderboard service on Cloudflare. The service stores a hash of the key. Keep this browser profile to update or remove your entry. Clearing site data loses that access.</p></details>" +
+        button("Refresh standings", "ranks");
+      d.scrollTop = 0;
+    } catch (err) {
+      if (ticket !== requestNumber) return;
+      const message = err.message.includes("first name")
+        ? err.message
+        : "The shared board is temporarily unavailable. Your game and saves still work. Try again later.";
+      if (d.querySelector("[role=status]"))
+        d.querySelector("[role=status]").textContent = message;
+      else
+        d.innerHTML =
+          title +
+          '<p role="status">' +
+          esc(message) +
+          "</p>" +
+          button("Try again", "ranks");
+      d.scrollTop = 0;
+    } finally {
+      if (ticket === requestNumber) d.removeAttribute("aria-busy");
+    }
+  }
+  $("rankDialog").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if ($("rankDialog").hasAttribute("aria-busy")) return;
+    try {
+      const name = CellarRanks.name(e.target.elements.alias.value),
+        token = ownerKey();
+      rankDialog({
+        name,
+        token,
+        terms: finishedTerms().map((r) => ({
+          score: Math.round(r.mark * 10),
+          met: r.met,
+          paid: r.paid,
+        })),
+      });
+    } catch (error) {
+      $("rankDialog").querySelector("[role=status]").textContent =
+        error.message;
+      $("rankDialog").scrollTop = 0;
+    }
+  });
+  $("rankDialog").addEventListener("click", (e) => {
+    const name = e.target.closest("[data-remove]")?.dataset.remove;
+    if (
+      name &&
+      confirm(
+        "Remove " +
+          name +
+          " from the public leaderboard? Your game will stay saved.",
+      )
+    )
+      rankDialog({ name, token: ownerKey(), remove: true });
+  });
   function ceremony() {
     let d = $("seasonResult"),
       g = db.game;
@@ -2103,6 +2260,7 @@
     );
   }
   function show() {
+    $("pitch").hidden = mode !== "challenge" || db.game.history.length > 0;
     $("planner").hidden = mode !== "planner";
     $("desk").hidden = mode === "planner";
     for (let b of $("modes").children)
@@ -2223,6 +2381,14 @@
       g = db.game,
       m = g.history.length;
     msg = "";
+    if (a === "ranks") {
+      rankDialog();
+      return;
+    }
+    if (a === "closeRanks") {
+      $("rankDialog").close();
+      return;
+    }
     if (a === "briefTeams" || a === "visitCellar") {
       const section = document.querySelector(
         a === "briefTeams" ? ".teamDesk" : ".cellar",
@@ -2537,7 +2703,7 @@
       p: C.plan(g.history, null, g.seed, C.market(g)),
       begin: hand ? 18 : 0,
       end: hand ? 24 : 18,
-      title: hand ? "Challenge handover" : "Guided Challenge",
+      title: hand ? "Challenge handover" : "Winery game",
     };
   }
   function riskPage() {
@@ -2721,10 +2887,10 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function openChallenge() {
-    if (location.hash === "#challenge") {
-      mode = "challenge";
-      show();
-    }
+    mode = ["#planner", "#risk"].includes(location.hash)
+      ? location.hash.slice(1)
+      : "challenge";
+    show();
   }
   window.addEventListener("hashchange", openChallenge);
   openChallenge();

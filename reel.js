@@ -3,8 +3,8 @@
     [
       "decision-view.jpg",
       "decision.html",
-      "Synthetic Cellars",
-      "Follow a harvest commitment through inventory, earnings and cash over 18 months.",
+      "Play Synthetic Cellars",
+      "Take the corner office for 18 months. Can you keep the winery profitable and the board on your side?",
     ],
     [
       "workbench-view.jpg",

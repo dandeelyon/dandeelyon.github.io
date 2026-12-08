@@ -4,12 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Synthetic Cellars · Executive Decision Lab · Daniel Dycus</title>
-    <link rel="stylesheet" href="decision.css?board=7" />
-    <script defer src="decision-engine.js?board=7"></script>
-    <script defer src="decision.js?board=7"></script>
-    <script defer src="decision-challenge.js?board=7"></script>
+    <link rel="stylesheet" href="decision.css?ranks=8" />
+    <script defer src="decision-engine.js?ranks=8"></script>
+    <script defer src="decision.js?ranks=8"></script>
+    <script defer src="decision-challenge.js?ranks=8"></script>
     <script defer src="decision-risk.js"></script>
-    <script defer src="decision-desk.js?board=7"></script>
+    <script defer src="decision-ranks.js"></script>
+    <script defer src="decision-desk.js?ranks=8"></script>
     <link rel="stylesheet" href="lab-guide.css" />
     <script defer src="lab-guide.js?edition=editorial"></script>
   </head>
@@ -33,16 +34,18 @@
         </div>
         <div class="tag">Fictional winery　·　USD</div>
       </div>
+      <p id="pitch">You have 18 months to run a winery. Make the calls, close the books and face the board. How long can you keep the job?</p>
       <div id="modes" class="row">
-        <button data-d="planner" class="primary">Open Laboratory</button
-        ><button data-d="challenge">Guided Challenge</button
+        <button data-d="challenge" class="primary">Play the Game</button
+        ><button data-d="planner">Open Laboratory</button
         ><button data-d="risk">Monte Carlo risk</button
+        ><button data-d="ranks" aria-haspopup="dialog">Winners Board · Top 10</button
         ><button class="restartGame" data-d="restart" aria-haspopup="dialog">
           ↻ Play again
         </button>
       </div>
       <section id="desk" hidden></section>
-      <div id="planner">
+      <div id="planner" hidden>
         <nav id="tabs" aria-label="Workspaces"></nav>
         <div id="time"></div>
         <div id="notice" role="status"></div>
@@ -59,6 +62,7 @@
     </main>
     <dialog id="seasonResult" aria-labelledby="awardTitle"></dialog>
     <dialog id="restartDialog" aria-labelledby="restartTitle"></dialog>
+    <dialog id="rankDialog" aria-labelledby="rankTitle"></dialog>
     <dialog id="modal"></dialog>
   </body>
 </html>

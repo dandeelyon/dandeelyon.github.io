@@ -1605,3 +1605,64 @@ input:invalid {
   width: 100%;
   padding: 12px;
 }
+#rankDialog {
+  width: min(660px, 95%);
+  max-height: 90dvh;
+  overflow: auto;
+}
+#rankDialog ol {
+  padding: 0;
+  list-style: none;
+}
+#rankDialog li {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid #cedadd;
+  overflow-wrap: anywhere;
+}
+#rankDialog li > b {
+  font-size: 22px;
+  color: #315d62;
+}
+#rankDialog li:first-child {
+  background: #fff4dc;
+  border-radius: 10px;
+}
+#rankDialog .rankStats {
+  display: flex;
+  gap: 4px 15px;
+  flex-wrap: wrap;
+  color: #395966;
+  font-size: 14px;
+}
+#enterRank {
+  padding: 16px;
+  background: #edf4f4;
+  border-radius: 10px;
+}
+#enterRank input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+}
+#enterRank label {
+  display: block;
+  margin-top: 12px;
+}
+#rankDialog [role="status"] {
+  color: #245b51;
+  font-weight: 600;
+}
+
+/* Keep the invitation and standings legible on narrow phones. */
+@media (max-width: 640px) {
+  #modes.row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+  #modes.row button { width: 100%; min-height: 44px; margin: 0; }
+  #modes.row [data-d="challenge"] { grid-column: 1 / -1; font-size: 1rem; }
+}
