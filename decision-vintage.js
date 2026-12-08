@@ -1056,6 +1056,8 @@ const VintageWorld = (() => {
       );
       for (const k of ["preventive", "spot0", "spot1", "spot2"])
         delete p.changes[m][k];
+      if (changes.gmBias) wave.gmBias = changes.gmBias;
+      delete p.changes[m].gmBias;
       if (act.recover && wave.defaultPct) wave.defaultPct /= 2;
       if (changes.preventive) {
         add(wave, { expense: 6000 });

@@ -23,7 +23,7 @@
       Array.from({ length: b - a }, (_, j) =>
         opt(j + a, date(j + a), j + a === v),
       ).join(""),
-    news = (g, m) => (g.world ? C.build(g).news[m] : C.briefing(m, g.seed)),
+    news = (g, m) => C.build(g).news[m],
     worldCopy = (g) =>
       g.world ? { world: 1, root: g.root, carry: g.carry } : {};
   let db = { game: V.fresh(randomSeed()), saves: [] },
@@ -38,6 +38,22 @@
   try {
     lastStored = localStorage.getItem(storage);
     db = JSON.parse(lastStored) || db;
+    const retired = db.saves.filter((z) => z.game?.world !== 1);
+    const former = db.game?.world !== 1 ? db.game : null;
+    db.saves = db.saves.filter((z) => z.game?.world === 1);
+    if (former) db.game = V.fresh(randomSeed());
+    if (former || retired.length) {
+      // Retired runs stay on this device and never enter the active strategy list.
+      const backup = { former, saves: retired };
+      try {
+        localStorage.setItem(
+          storage + ".retired." + Date.now(),
+          JSON.stringify(backup),
+        );
+      } catch {
+        db.retiredBackup = backup;
+      }
+    }
   } catch {
     persist = false;
   }
@@ -54,6 +70,7 @@
       first: "Cellar priority",
       outsourcing: "Mobile slots",
       preventive: "Preventive service · $6,000 once",
+      gmBias: "GM demand adjustment %",
       repair: "Repair",
       hotel: "Accept hotel",
       line: "Expansion",
@@ -521,6 +538,7 @@
       document.querySelectorAll("details[data-team][open]"),
       (el) => el.dataset.team,
     );
+    if ($("stressPanel")) previewOpen = $("stressPanel").open;
     const old = $(id).getBoundingClientRect().top;
     g.draft = orders(
       g,
@@ -530,6 +548,7 @@
         : d.orders || legacyOrders(d),
       cellarChange ? d.teams || {} : { ...d.teams, [key]: value },
     );
+    if (g.world && d.call) g.draft = Coach.choose(g, g.draft, d.call);
     msg = "";
     show();
     for (const name of opened) {
@@ -547,16 +566,10 @@
     );
   }
   function worldPanel(g, v) {
-    if (!g.world)
-      return (
-        '<div class="worldBar"><b>Classic rules · your saved game is unchanged</b>' +
-        button("Try a dynamic vintage", "restart", true) +
-        "</div>"
-      );
     const r = v.p.relationships,
       m = g.history.length;
     return (
-      '<div class="worldBar"><b>Dynamic career · ' +
+      '<div class="worldBar"><b>Vintage · ' +
       V.code(g) +
       "</b>" +
       '<a href="#vintage-' +
@@ -592,12 +605,10 @@
         ? " Saves stay in this browser."
         : " Storage is unavailable. Saves last only for this session.") +
       "</p>" +
-      button("Start a dynamic career", "shuffle", true) +
+      button("Start a new career", "shuffle", true) +
       button("Restart this vintage", "same") +
       "<p>Replay this contract from January with the same conditions and pay. Earlier contracts stay on your record.</p>" +
       kickoff() +
-      button("Play the original classic vintage", "new") +
-      "<p>Classic mode uses the original fixed event calendar. Switching saves this run in Strategies.</p>" +
       (m
         ? '<label>Or return to a closed month<select id="restartMonth">' +
           dateOptions(0, m, m - 1) +
@@ -744,12 +755,7 @@
     seriesKey = "1:closing",
     traceMonth = -1;
   const seasonName = (g) =>
-    (g.world
-      ? V.code(g)
-      : g.seed
-        ? "Classic vintage " + g.seed
-        : "Original vintage") +
-    (C.cycle(g) > 1 ? " · Contract " + C.cycle(g) : "");
+    V.code(g) + (C.cycle(g) > 1 ? " · Contract " + C.cycle(g) : "");
   const statusNames = ["Stable", "Watch", "Under pressure"];
   const rules = (g) =>
     "Finish 18 months with positive total earnings, at least 90% of requested bottles shipped and a board score of " +
@@ -773,9 +779,7 @@
       " bonus for meeting every target · " +
       c.months +
       " months of severance if dismissed. Compensation is paid by the parent company, outside the winery ledger.</p>" +
-      (g.world
-        ? "<p>One winery across contracts. At renewal the six projected handover months run under your outgoing policy. Their December balances, inventory, equipment and operating policy become your January opening. Service history also affects negotiations.</p>"
-        : "<p>Classic appointments reset the winery and carry forward compensation and career history.</p>") +
+      "<p>At renewal your outgoing policy runs through December. Its inventory, obligations, equipment and relationships carry into January.</p>" +
       (g.record?.length
         ? table(
             ["Contract", "Target", "Score", "Medal", "Pay"],
@@ -840,7 +844,7 @@
       "Submit counteroffer · " + risk.toFixed(1) + "% risk";
   }
   function negotiateForm() {
-    return '<form id="bargain"><h3>Make one counteroffer</h3><p>You can sign the original offer above with zero negotiation risk. Moving the slider is safe. Only submitting calls a vote.</p><label>What do you want?<select name="request"><option value="1">Higher guaranteed salary</option><option value="2">Larger performance bonus</option><option value="3">More severance protection</option></select></label><label>Size of request · <output id="askSize"></output><input name="size" type="range" min="1" max="10" step="1" value="3"></label><div class="askScale"><span>Modest</span><span>Test their patience</span></div><div id="askPreview" aria-live="polite"></div><p><b>One vote.</b> If accepted, you can sign either package. If rejected, both offers disappear and your employment ends. Only your existing contract pays out.</p><details><summary>How the board weighs the request</summary><p>A higher score and a wider margin above target improve your leverage. Larger requests raise the odds of dismissal. At the same slider position, guaranteed salary draws the most resistance, then severance, then a conditional bonus. The odds are fictional game rules. A dynamic vintage fixes the board draw across players. Classic votes stay fixed in this browser.</p></details><button type="button" id="sendCounter" data-d="submitCounter"></button></form>';
+    return '<form id="bargain"><h3>Make one counteroffer</h3><p>You can sign the original offer above with zero negotiation risk. Moving the slider is safe. Only submitting calls a vote.</p><label>What do you want?<select name="request"><option value="1">Higher guaranteed salary</option><option value="2">Larger performance bonus</option><option value="3">More severance protection</option></select></label><label>Size of request · <output id="askSize"></output><input name="size" type="range" min="1" max="10" step="1" value="3"></label><div class="askScale"><span>Modest</span><span>Test their patience</span></div><div id="askPreview" aria-live="polite"></div><p><b>One vote.</b> If accepted, you can sign either package. If rejected, both offers disappear and your employment ends. Only your existing contract pays out.</p><details><summary>How the board weighs the request</summary><p>A higher score and a wider margin above target improve your leverage. Larger requests raise the odds of dismissal. At the same slider position, guaranteed salary draws the most resistance, then severance, then a conditional bonus. The odds are fictional game rules. The vintage fixes the board draw across players.</p></details><button type="button" id="sendCounter" data-d="submitCounter"></button></form>';
   }
   $("seasonResult").addEventListener("input", (e) => {
     if (e.target.closest("#bargain")) bargaining(db.game, activeReview);
@@ -888,11 +892,7 @@
       '</small><h2 id="awardTitle">We’d like you to stay.</h2><p>“Your outstanding performance has given us every confidence in raising your target.”</p><p><b>' +
       C.targets[next - 1] +
       " points required.</b> The profit, fulfillment and debt conditions still apply. " +
-      (g.world
-        ? "The winery carries forward from the projected December handover. You inherit its stock, obligations, equipment and relationships."
-        : "Classic contracts start with a fresh ledger at " +
-          Math.round(C.markets[next - 1] * 100) +
-          "% of original demand.") +
+      "The winery carries forward from the projected December handover." +
       "</p>" +
       terms(0) +
       (g.counter
@@ -950,11 +950,7 @@
       "<small>Contract " +
       r.term +
       " · " +
-      (g.world
-        ? V.code(g)
-        : g.seed
-          ? "Classic vintage " + g.seed
-          : "Original vintage") +
+      V.code(g) +
       " · " +
       (medal ? r.tier : "No medal") +
       (dialog ? '</small><h2 id="awardTitle">' : "</small><h2>") +
@@ -1022,26 +1018,6 @@
       "</div>"
     );
   }
-  const questions = [
-    "How much opening cash is already spoken for? Compare payables with receivables and the timing of collections.",
-    "How much gross profit remains after fulfillment and overhead when demand falls?",
-    "Follow a wholesale sale from revenue to receivables to cash. When does the money arrive?",
-    "Compare finished goods with wine still on hold. How quickly can you change what is available for sale?",
-    "Look at inventory and supplier payments together. When would an early purchase consume cash?",
-    "Check the supply table and future payables. How much fruit can the cellar handle at once?",
-    "Compare ready stock, lost orders and repair expense. What would another month of restricted output cost?",
-    "Look beyond this harvest. How long will existing stock cover shipments before new wine matures?",
-    "Trace the roof purchase through fixed assets and investing cash. How much room remains on the credit line?",
-    "Which wine will actually be ready when the club orders arrive?",
-    "Compare gross profit, receivables and missed bottles. Who waits if the hotel ships first?",
-    "Separate cash generated by operations from cash raised by borrowing. Which obligations are still outstanding?",
-    "Compare sales with gross profit. How much room is there for discounts if volume changes?",
-    "Check line use and mature bulk wine. How often would additional capacity earn its keep?",
-    "Where is cash tied up between bulk wine, release holds and finished bottles?",
-    "Compare margin with missed demand. Would more orders translate into more shipments?",
-    "Read interest expense alongside cash and debt. How much flexibility would a repayment leave?",
-    "Inspect the handover months. When will the next crop be paid for, and when can it earn revenue?",
-  ];
   function healthStrip(v, m) {
     const h = C.health(v.rows),
       b = v.rows[0].begin;
@@ -1151,8 +1127,7 @@
   const boardURL =
       "https://synthetic-cellars-top-ten.dandeelyon.workers.dev/scores",
     identityKey = "synthetic.cellars.board.v1";
-  let requestNumber = 0,
-    dynamicBoard = false;
+  let requestNumber = 0;
   function ownerKey() {
     let key = localStorage.getItem(identityKey);
     if (!key) {
@@ -1185,20 +1160,12 @@
   async function rankDialog(payload = null) {
     const d = $("rankDialog"),
       ticket = ++requestNumber,
-      terms = dynamicBoard === !!db.game.world ? finishedTerms() : [];
+      terms = finishedTerms();
     const title =
       '<div class="bar"><small>Synthetic Cellars · Worldwide</small>' +
       button("Close", "closeRanks") +
       '</div><h2 id="rankTitle">' +
-      (dynamicBoard ? "Dynamic" : "Classic") +
-      " · Top 10 general managers</h2>" +
-      button(
-        dynamicBoard ? "View classic standings" : "View dynamic standings",
-        "switchBoard",
-      ) +
-      (dynamicBoard
-        ? "<p>After targets met and contracts completed, we compare average points gained over a replay with the inherited policy and no new orders. Each replay starts with your actual opening ledger and the same external draws. This adjusts for starting conditions, though difficulty can still vary.</p>"
-        : "");
+      "Top 10 general managers</h2><p>Rank reflects targets met, completed contracts and average points gained over a replay with the inherited policy and no new orders. The replay uses the same starting ledger and external draws. Difficulty can still vary.</p>";
     if (!d.open) {
       d.innerHTML = title + "<p>Checking the board minutes…</p>";
       d.showModal();
@@ -1209,22 +1176,19 @@
         if (!payload && localStorage.getItem(identityKey))
           payload = { view: true, token: ownerKey() };
       } catch {}
-      const res = await fetch(
-        boardURL + (dynamicBoard ? "?division=dynamic" : ""),
-        {
-          method: payload ? "POST" : "GET",
-          ...(payload
-            ? {
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
-              }
-            : {}),
-          credentials: "omit",
-          referrerPolicy: "no-referrer",
-          cache: "no-store",
-          signal: AbortSignal.timeout(10000),
-        },
-      );
+      const res = await fetch(boardURL + "?division=dynamic", {
+        method: payload ? "POST" : "GET",
+        ...(payload
+          ? {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            }
+          : {}),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
       const data = await res.json();
       if (ticket !== requestNumber) return;
       if (!res.ok || !Array.isArray(data.entries))
@@ -1233,7 +1197,7 @@
         payload?.name || data.entries.find((x) => x.mine)?.name || "";
       d.innerHTML =
         title +
-        '<p>The board remembers your best career in this division. Even after changing the locks.</p><p role="status">' +
+        '<p>The board remembers your best career. Even after changing the locks.</p><p role="status">' +
         esc(data.message || "") +
         "</p>" +
         (data.entries.length
@@ -1264,10 +1228,10 @@
             '</div><label>First name only<input name="alias" maxlength="24" required autocomplete="off" placeholder="First name" value="' +
             esc(alias) +
             '"></label><p>Posting shares your first name and game results with visitors. Your decisions and saves stay in this browser.</p><button class="primary">Post my score publicly</button></form>'
-          : "<p>Complete a contract in this division to enter, or resume a finished game in Strategies.</p>") +
+          : "<p>Complete a contract to enter, or resume a finished game in Strategies.</p>") +
         "<p>Ranked by targets met, contracts completed, " +
-        (dynamicBoard ? "average gain over inherited policy, " : "") +
-        "average board score and personal game earnings, in that order. One best entry per browser profile. Earlier entries win exact ties.</p><details><summary>Privacy and fair play</summary><p>This is an honor board. Scores come from the player’s browser and identities are not verified. Each division keeps its own ten leading entries. Posting sends your first name, contract scores, dynamic reference scores where applicable, targets met, game pay and a random editing key to the leaderboard service on Cloudflare. The service stores a hash of the key. Keep this browser profile to update or remove your entry. Clearing site data loses that access.</p></details>" +
+        "average gain over inherited policy, " +
+        "average board score and personal game earnings, in that order. One best entry per browser profile. Earlier entries win exact ties.</p><details><summary>Privacy and fair play</summary><p>This is an honor board. Scores come from the player’s browser and identities are not verified. The board keeps the ten leading entries. Posting sends your first name, contract scores, reference scores, targets met, game pay and a random editing key to the leaderboard service on Cloudflare. The service stores a hash of the key. Keep this browser profile to update or remove your entry. Clearing site data loses that access.</p></details>" +
         button("Refresh standings", "ranks");
       d.scrollTop = 0;
     } catch (err) {
@@ -1376,14 +1340,7 @@
     alternative;
   function comparison(g, i) {
     if (i === -1) return null;
-    let key = JSON.stringify([
-      g.world,
-      g.carry,
-      g.seed,
-      C.market(g),
-      g.history,
-      i,
-    ]);
+    let key = JSON.stringify([g.world, g.carry, g.seed, g.history, i]);
     if (key !== cacheKey) {
       const history = g.history.slice();
       const hold = { label: "Carry forward", changes: {} };
@@ -2323,7 +2280,7 @@
       svg(330) +
       (i <= m
         ? '<p class="eventCaption"><b>' +
-          esc((g.world ? v.p.news[i] : C.briefing(i, g.seed))[1]) +
+          esc(v.p.news[i][1]) +
           "</b> · " +
           (i < m ? esc(g.history[i].label) : "Decision pending") +
           "</p>"
@@ -2372,6 +2329,382 @@
       );
     });
   }
+  const Coach = CellarCoach;
+  let stress = 0,
+    previewOpen = false;
+  const shift = (x) => signed(x, n) + "%";
+  function coachingBrief(g, v, m) {
+    const r = v.rows[m],
+      window = v.rows.slice(m, m + 3),
+      low = window.reduce((a, b) =>
+        a.b.cash - a.b.bridge < b.b.cash - b.b.bridge ? a : b,
+      ),
+      shortage = window
+        .flatMap((x) => x.products.map((p) => ({ ...p, t: x.t })))
+        .sort((a, b) => b.lost - a.lost)[0],
+      done = v.rows.slice(0, m),
+      earned = sum(done, (x) => x.profit),
+      orders = sum(done, (x) => x.demand),
+      shipped = sum(done, (x) => x.sold),
+      future = sum(v.rows.slice(m, 18), (x) => x.demand),
+      need = Math.max(0, Math.ceil(0.9 * (orders + future)) - shipped);
+    const notes = [];
+    if (low.b.bridge || low.b.cash < low.a.buffer)
+      notes.push([
+        "Cash comes under pressure in " + date(low.t),
+        money(low.b.cash) +
+          " cash and " +
+          money(low.b.bridge) +
+          " emergency debt at close. Check when invoices clear before committing to a purchase. Borrowing can lift cash without improving earnings.",
+        "Finance",
+        low.t,
+      ]);
+    if (shortage.lost)
+      notes.push([
+        wines[shortage.i].short + " is the largest projected shortage",
+        n(shortage.lost) +
+          " bottles could go unfilled in " +
+          date(shortage.t) +
+          ". " +
+          (shortage.t === m
+            ? "Bottling today releases next month. " +
+              (g.world
+                ? "Compare available spot stock under Operations with the margin you would keep."
+                : "Check which customers get limited stock first.")
+            : "Check mature wine and line slots before adding a buffer. Extra stock ties up cash."),
+        "COGS",
+        shortage.t,
+      ]);
+    if (m % 12 === 5)
+      notes.push([
+        "Fruit commits cash before it earns revenue",
+        "Check the harvest outlook and tank space. Pinot and Chardonnay share September crush capacity. Rejected fruit still costs money.",
+        "Finance",
+        m + 3,
+      ]);
+    if (r.profit < 0)
+      notes.push([
+        "Find the source of the loss",
+        money(r.gross) +
+          " gross profit must cover " +
+          money(r.gross - r.profit) +
+          " of costs below gross profit. Check whether volume, unit margin or fixed costs explain the gap before discounting.",
+        "Finance",
+        m,
+      ]);
+    const lines = r.lines
+      .filter((x) => x.sold)
+      .map((x) => ({ ...x, unit: (x.revenue - x.cogs - x.fee) / x.sold }))
+      .sort((a, b) => a.unit - b.unit);
+    if (lines.length) {
+      const x = lines[0];
+      notes.push([
+        "Check the least profitable channel and wine",
+        wines[x.i].short +
+          " through " +
+          channels[x.c] +
+          " contributes " +
+          money(x.unit) +
+          " per shipped bottle after product cost and fulfillment, before penalties and overhead. Would extra volume justify a lower price?",
+        "COGS",
+        m,
+      ]);
+    }
+    return (
+      '<section class="coachHint"><small>Where to look · incoming plan</small>' +
+      notes
+        .slice(0, 2)
+        .map(
+          ([h, t, k, j]) =>
+            "<h3>" +
+            h +
+            "</h3><p>" +
+            t +
+            " " +
+            button(k + " · " + date(j), "coach" + k + "/" + j) +
+            "</p>",
+        )
+        .join("") +
+      "<details><summary>What must happen to keep the job?</summary><p>" +
+      (earned <= 0
+        ? "To finish profitable, average at least " +
+          money(Math.ceil((1 - earned) / (18 - m))) +
+          " in net earnings per remaining month."
+        : "You have earned " +
+          money(earned) +
+          " so far. Total remaining losses must stay below that amount to finish profitable.") +
+      "</p><p>At forecast demand, you need " +
+      n(need) +
+      " of the next " +
+      n(future) +
+      " requested bottles to reach 90% overall." +
+      (need > future
+        ? " That is beyond the current demand forecast."
+        : future
+          ? " That means shipping " +
+            pct(need / future) +
+            " of remaining orders."
+          : "") +
+      "</p><p>You also need " +
+      C.target(g) +
+      " board points and no emergency balance at the June close or during handover.</p>" +
+      button("Check all targets", "panel/Scorecard") +
+      "</details></section>"
+    );
+  }
+  function track(g, v, end = g.history.length) {
+    const items = Coach.recordBook(g, v.rows, end);
+    if (!items.length)
+      return "<p>No settled calls yet. Compare these estimates with actual demand after next month closes.</p>";
+    const err = (k) =>
+      sum(items, (x) => Math.abs(x[k] - x.actual)) / items.length;
+    return (
+      '<details class="track"><summary>Who has been closer? · ' +
+      items.length +
+      " settled</summary><p>Average absolute miss in bottles. Smaller is closer. A short record is weak evidence.</p>" +
+      table(
+        ["House plan", "Sales", "Field", "Your plan"],
+        [
+          [
+            ...["base", "sales", "field", "mine"].map((k) =>
+              n(Math.round(err(k))),
+            ),
+          ],
+        ],
+      ) +
+      table(
+        ["Demand month", "Sales", "Field", "Your plan", "Requested"],
+        items
+          .slice()
+          .reverse()
+          .map((x) => [
+            date(x.i + 1),
+            n(x.sales),
+            n(x.field),
+            n(x.mine),
+            n(x.actual),
+          ]),
+      ) +
+      "<p>These estimates were made before the next event and any later price changes. A closer forecast does not guarantee a better margin.</p></details>"
+    );
+  }
+  function stressView(g) {
+    const base = Coach.forecast(g, null, stress),
+      pick = Coach.forecast(g, g.draft, stress),
+      m = g.history.length;
+    return (
+      "<p>" +
+      date(m) +
+      " through " +
+      date(m + 2) +
+      (m >= 16 ? " · includes handover" : "") +
+      ". Both plans face the same demand assumption.</p>" +
+      table(
+        ["Three months", "Keep policy", "Your draft"],
+        [
+          ["Net earnings", money(base.earnings), money(pick.earnings)],
+          ["Lowest cash less bridge", money(base.cash), money(pick.cash)],
+          ["Missed bottles", n(base.lost), n(pick.lost)],
+          ["Peak emergency debt", money(base.bridge), money(pick.bridge)],
+        ],
+      ) +
+      "<p>Only announced events are included. The stress test changes noncontract demand after scheduling. It does not reveal future events or change the game.</p>"
+    );
+  }
+  function callPanel(g, v, m) {
+    const d = g.draft,
+      p = Coach.forecast(g, d),
+      r = p.rows[0],
+      next = p.rows[1],
+      s = Coach.signals(g, m);
+    const auto = r.products.filter((x) => r.a["batch" + x.i] < 0),
+      desk = g.world && m < 17;
+    const control = desk
+      ? "<small>General manager’s call · " +
+        date(m + 1) +
+        '</small><h3>How many bottles will customers order?</h3><p>Sales has a forecast. The field team has a separate estimate from buyers. Both can miss. Your call changes today’s automatic bottling for next month.</p><div class="reads">' +
+        [
+          ["House plan", 0],
+          ["Sales desk", s.sales],
+          ["Field reports", s.field],
+        ]
+          .map(
+            ([label, x]) =>
+              "<div>" +
+              label +
+              "<strong>" +
+              n(Coach.estimate(next, x)) +
+              "</strong>" +
+              shift(x) +
+              "</div>",
+          )
+          .join("") +
+        "</div>" +
+        track(g, v) +
+        '<label>My bottling assumption<select id="gmCall">' +
+        [
+          ["", "Keep the house plan"],
+          ["sales", "Back Sales · " + shift(s.sales)],
+          ["field", "Back the field team · " + shift(s.field)],
+          ...[-25, -15, -5, 5, 15, 25].map((x) => [
+            String(x),
+            "My call · " + shift(x),
+          ]),
+        ]
+          .map(([k, t]) => opt(k, t, (d.call || "") === k))
+          .join("") +
+        "</select></label>" +
+        "<p><b>" +
+        n(Coach.estimate(next, Coach.bias(g, m, d.call))) +
+        " bottles expected.</b> " +
+        n(p.packed) +
+        " scheduled now, " +
+        signed(p.packed - Coach.forecast(g, Coach.choose(g, d, "")).packed, n) +
+        " versus using the house estimate with the same instructions. " +
+        (auto.length < 3
+          ? "Manual orders and buffers override your call for " +
+            r.products
+              .filter((x) => !auto.includes(x))
+              .map((x) => wines[x.i].short)
+              .join(", ") +
+            ". "
+          : "") +
+        "Existing stock, safety cover and line limits can leave output unchanged. Hotel commitments stay fixed.</p>"
+      : "";
+    return (
+      '<section class="gmCall" id="callPanel">' +
+      control +
+      '<details id="stressPanel" ' +
+      (previewOpen ? "open" : "") +
+      '><summary>Stress-test my draft before closing</summary><label>Suppose demand runs<select id="stressDemand">' +
+      [
+        [-15, "15% below forecast"],
+        [0, "As forecast"],
+        [15, "15% above forecast"],
+      ]
+        .map(([k, t]) => opt(k, t, stress === k))
+        .join("") +
+      '</select></label><div id="stressResult">' +
+      stressView(g) +
+      "</div></details></section>"
+    );
+  }
+  function callResult(g, v, i) {
+    if (i < 1 || !g.history[i - 1].read) return "";
+    const d = g.history[i - 1],
+      x = d.read,
+      r = cached(g, "judgment" + i, () => Coach.compare(g, v.rows, i - 1)),
+      other = r.vsSales ? "backing Sales" : "keeping the house forecast";
+    const yours = Math.abs(x.mine - r.actual),
+      theirs = Math.abs(x.sales - r.actual);
+    const verdict = !r.vsSales
+      ? "You backed Sales."
+      : yours < theirs
+        ? "Your estimate was closer than Sales."
+        : yours > theirs
+          ? "Sales was closer this time."
+          : "You and Sales missed by the same amount.";
+    return (
+      '<section class="callResult"><small>Your ' +
+      date(i - 1) +
+      " call just settled</small><h3>" +
+      verdict +
+      "</h3>" +
+      (r.vsSales && yours > theirs && r.profit > 0
+        ? "<p><b>Your plan still earned more.</b> A closer demand estimate can leave more cash tied up in stock or cost more to fulfill.</p>"
+        : r.vsSales && yours < theirs && r.profit < 0
+          ? "<p><b>Sales still had the more profitable plan.</b> Check the cost of extra bottling and the margin on shipments.</p>"
+          : "") +
+      "<p>You planned for <b>" +
+      n(x.mine) +
+      "</b> bottles. Sales expected " +
+      n(x.sales) +
+      " and the field team expected " +
+      n(x.field) +
+      ". Customers requested <b>" +
+      n(r.actual) +
+      "</b> (" +
+      signed(r.actual - x.mine, n) +
+      " versus your estimate).</p><p>Compared with " +
+      other +
+      ", your plan changed two-month earnings by <b>" +
+      signed(r.profit) +
+      "</b>, shipments by " +
+      signed(r.sold, n) +
+      " bottles and ending cash by " +
+      signed(r.cash) +
+      ". " +
+      (r.stock
+        ? "Finished inventory changed by " + signed(r.stock) + " at cost."
+        : !r.packed && !r.sold && !r.profit
+          ? "The different assumption made no financial difference in this window. Check cover, overrides and capacity."
+          : "") +
+      "</p><details><summary>How the comparison works</summary><p>We replace only the bottling assumption from " +
+      date(i - 1) +
+      " and rerun both closes with the same external draws and later instructions. Results include real constraints. Subsequent events and your own pricing can also move demand. The board scores the business outcomes. There is no bonus for disagreeing.</p></details></section>"
+    );
+  }
+  function surprise(g, v, i) {
+    const r = v.rows[i],
+      expected = cached(
+        g,
+        "expected" + i,
+        () => W.run(C.build(g, g.history.slice(0, i), g.history[i]), i + 1)[i],
+      );
+    const gap = r.profit - expected.profit,
+      vol = r.sold - expected.sold,
+      unit = expected.sold ? expected.gross / expected.sold : 0;
+    const effects = [
+      [
+        "Shipment volume at forecast gross profit per bottle",
+        Math.round(vol * unit),
+      ],
+      [
+        "Price, product mix and unit cost",
+        r.gross - expected.gross - Math.round(vol * unit),
+      ],
+      [
+        "Costs below gross profit",
+        expected.gross - expected.profit - r.gross + r.profit,
+      ],
+    ].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    return (
+      '<p class="expectation"><b>What surprised you?</b> · Your signed plan projected ' +
+      money(expected.profit) +
+      " for this month. Earnings came in " +
+      (gap
+        ? money(Math.abs(gap)) +
+          (gap > 0 ? " above" : " below") +
+          " that estimate."
+        : "exactly on that estimate.") +
+      (effects[0][1]
+        ? " Biggest driver · " +
+          effects[0][0] +
+          " (" +
+          signed(effects[0][1]) +
+          ")."
+        : "") +
+      "</p><details><summary>Separate the forecast miss from the decision</summary>" +
+      table(
+        ["Earnings bridge", "Impact"],
+        [
+          ["Draft forecast", money(expected.profit)],
+          ...effects.map(([k, x]) => [k, signed(x)]),
+          ["<b>Actual</b>", money(r.profit)],
+        ],
+      ) +
+      "<p>Customers requested " +
+      n(r.demand) +
+      " bottles versus " +
+      n(expected.demand) +
+      " expected. You shipped " +
+      n(r.sold) +
+      " versus " +
+      n(expected.sold) +
+      " expected. The volume calculation holds forecast gross profit per bottle fixed. If no sales were expected, the full gross profit change goes to mix and cost.</p></details>"
+    );
+  }
+
   function lesson(g, v) {
     const m = g.history.length,
       i = inspect < 0 ? Math.max(0, m - 1) : inspect;
@@ -2384,6 +2717,7 @@
     const diff = r.profit - alt.profit,
       change = r.profit - pre.profit;
     return (
+      callResult(g, v, i) +
       "<small>Close review · " +
       date(i) +
       "</small><h3>" +
@@ -2400,7 +2734,9 @@
       n(r.sold) +
       " of " +
       n(r.demand) +
-      " bottles.</p><p><b>What did your orders change?</b> Compared with keeping the incoming policy under the same conditions, this month’s instructions changed earnings by <b>" +
+      " bottles.</p>" +
+      surprise(g, v, i) +
+      "<p><b>What did your orders change?</b> Compared with keeping the incoming policy under the same conditions, this month’s instructions changed earnings by <b>" +
       signed(diff) +
       "</b>, shipments by <b>" +
       signed(r.sold - alt.sold, n) +
@@ -2622,6 +2958,46 @@
       "</section>"
     );
   }
+  function judgmentReview(g, v) {
+    const items = Coach.recordBook(g, v.rows);
+    if (!items.length) return "";
+    const rows = cached(g, "careerCalls", () =>
+      items.map(({ i, call }) => {
+        const r = Coach.compare(g, v.rows, i);
+        return [
+          date(i),
+          call === "sales"
+            ? "Sales"
+            : call === "field"
+              ? "Field"
+              : call
+                ? shift(+call)
+                : "House",
+          r.vsSales ? "Sales" : "House",
+          signed(r.profit),
+          signed(r.sold, n),
+          signed(r.cash),
+        ];
+      }),
+    );
+    return (
+      "<h3>When did your judgment pay off?</h3>" +
+      track(g, v) +
+      "<details><summary>Compare the financial effects of each call</summary><p>Each row compares your plan with the alternative over the decision month and the following close. The windows overlap, so the differences cannot be added.</p>" +
+      table(
+        [
+          "Decision",
+          "Your call",
+          "Compared with",
+          "Earnings Δ",
+          "Shipped Δ",
+          "Ending cash Δ",
+        ],
+        rows,
+      ) +
+      "</details>"
+    );
+  }
   function recognition(g, v) {
     return L.honors(g, v)
       .map(
@@ -2683,6 +3059,7 @@
         : "") +
       "</p>" +
       recognition(g, v) +
+      judgmentReview(g, v) +
       "<p>Each comparison reruns this vintage without one month’s instructions. The incoming policy continues, later explicit orders stay fixed and inherited settings can change. The same external draws apply, but eligibility and risk can change. Later instructions are replayed as recorded, even if a different manager might have responded differently. Differences overlap. Do not add them together.</p>" +
       (best.points > 0.004
         ? "<h3>Largest lift to your board score</h3>" + line(best)
@@ -2788,11 +3165,17 @@
           '</small><p class="brief">' +
           body +
           '</p><div class="question"><b>Before you decide</b><p>' +
-          (g.world ? V.questions[news(g, m)[3]] : questions[m]) +
+          V.questions[news(g, m)[3]] +
           "</p>" +
           button("View trend", "trend") +
           button("Inspect financial statements", "panel/Finance") +
-          "</div><h3>Choose a response</h3><p>Then brief individual teams or go straight to review. Nothing is final until you close the month.</p>" +
+          "</div>" +
+          coachingBrief(g, v, m) +
+          "<h3>Choose a response</h3><p>" +
+          (m < 17
+            ? "Select a response to see the competing demand estimates and make your own bottling call. "
+            : "") +
+          "You can change your mind until you close the month.</p>" +
           join(
             orderedChoices(choices, m, g.seed).map(
               ([[s, a], i]) =>
@@ -2818,7 +3201,8 @@
                   : describe({ changes: a })) +
                 "</span></button>" +
                 (g.draft?.id === i
-                  ? '<div class="row nextSteps">' +
+                  ? callPanel(g, v, m) +
+                    '<div class="row nextSteps">' +
                     button("Brief teams ↓", "briefTeams") +
                     button("Bottling orders ↓", "visitCellar") +
                     button("Review ↓", "reviewDraft") +
@@ -2836,6 +3220,9 @@
               esc(g.draft.label) +
               "</h3><p>" +
               describe(g.draft) +
+              (g.world && m < 17
+                ? "</p><p>" + button("Review my demand call", "returnCall")
+                : "") +
               (Object.values(g.draft.teams || {}).some(Boolean) ||
               Object.values(g.draft.orders || {}).some(Boolean)
                 ? "</p><p>Includes separate team instructions. Where they overlap, the instructions shown here take priority."
@@ -2921,7 +3308,7 @@
         k = Math.min(m, other.history.length),
         same =
           (g.seed || 0) === (other.seed || 0) &&
-          C.market(g) === C.market(other) &&
+          C.cycle(g) === C.cycle(other) &&
           g.world === other.world &&
           JSON.stringify(g.carry) === JSON.stringify(other.carry);
       compare =
@@ -3078,7 +3465,8 @@
       v = model(g);
     $("desk").innerHTML =
       '<div class="bar"><small>' +
-      seasonName(g) +
+      "Contract " +
+      C.cycle(g) +
       " / " +
       m +
       " of 18 closed / " +
@@ -3133,6 +3521,25 @@
       }[panel]();
   }
   $("desk").addEventListener("change", (e) => {
+    if (e.target.id === "gmCall") {
+      const g = db.game;
+      g.draft = Coach.choose(g, g.draft, e.target.value);
+      const opened = [
+        ...document.querySelectorAll("details[data-team][open]"),
+      ].map((d) => d.dataset.team);
+      previewOpen = $("stressPanel").open;
+      show();
+      for (const k of opened)
+        document.querySelector('details[data-team="' + k + '"]').open = true;
+      $("gmCall").focus({ preventScroll: true });
+      $("gmCall").scrollIntoView({ block: "center" });
+      return;
+    }
+    if (e.target.id === "stressDemand") {
+      stress = +e.target.value;
+      $("stressResult").innerHTML = stressView(db.game);
+      return;
+    }
     if (e.target.id === "costMonth" || e.target.matches("[data-cost-span]")) {
       const month = e.target.id === "costMonth";
       if (month) period = Number(e.target.value);
@@ -3215,6 +3622,19 @@
       g = db.game,
       m = g.history.length;
     msg = "";
+    if ($("stressPanel")) previewOpen = $("stressPanel").open;
+    if (a === "returnCall") {
+      $("gmCall").focus();
+      $("gmCall").scrollIntoView({ block: "center" });
+      return;
+    }
+    if (a === "coachFinance" || a === "coachCOGS") {
+      period = +k;
+      panel = a.slice(5);
+      show();
+      $("modes").scrollIntoView();
+      return;
+    }
     if (a === "nextBrief") {
       $("nextBrief").focus();
       $("nextBrief").scrollIntoView();
@@ -3255,7 +3675,6 @@
         "advance",
         "resume",
         "replay",
-        "new",
         "same",
         "shuffle",
         "sign",
@@ -3264,13 +3683,7 @@
       ].includes(a)
     )
       inspect = -1;
-    if (a === "switchBoard") {
-      dynamicBoard = !dynamicBoard;
-      rankDialog();
-      return;
-    }
     if (a === "ranks") {
-      if (!$("rankDialog").open) dynamicBoard = !!g.world;
       rankDialog();
       return;
     }
@@ -3372,9 +3785,7 @@
         C.cycle(next) +
         " signed. Annual pay " +
         money(next.contract.salary) +
-        (next.world
-          ? ". Your winery continues from the December handover."
-          : ". A new classic assignment begins.") +
+        ". Your winery continues from the December handover." +
         " Previous run saved in Strategies.";
       show();
       $("modes").scrollIntoView();
@@ -3449,6 +3860,7 @@
         statementTab = +seriesKey.split(":")[0];
     }
     if (a === "pick") {
+      const previousCall = g.draft?.call;
       let [label, changes] = news(g, m)[4 + Number(k)] || [
         "Continue current policy",
         {},
@@ -3459,6 +3871,8 @@
         g.draft?.orders || legacyOrders(g.draft),
         g.draft?.teams || {},
       );
+      if (g.world && previousCall)
+        g.draft = Coach.choose(g, g.draft, previousCall);
       msg = "";
     }
     if (a === "advance" && g.draft && m < 18) {
@@ -3466,12 +3880,14 @@
       selected = -1;
       period = m;
       traceMonth = m === 17 ? -2 : m;
-      g.history.push(g.draft);
+      g.history.push(Coach.record(g, g.draft));
+      stress = 0;
+      previewOpen = false;
       g.draft = null;
       let x = model(g).rows[m];
       msg = `${date(m)} closed · ${money(x.profit)} earnings · ${n(x.lost)} missed bottles · ${money(x.b.cash)} cash.`;
     }
-    if (["resume", "replay", "new", "shuffle", "same"].includes(a)) {
+    if (["resume", "replay", "shuffle", "same"].includes(a)) {
       save(
         seasonName(g) + " · " + m + " closed · save " + (db.saves.length + 1),
       );
@@ -3494,17 +3910,13 @@
           ? clone(db.saves[k].game)
           : a === "shuffle"
             ? V.fresh(nextSeed)
-            : ["new", "same"].includes(a)
+            : a === "same"
               ? {
                   ...blank(),
-                  ...(a === "same"
-                    ? {
-                        ...worldCopy(g),
-                        record: g.record,
-                        contract: g.contract,
-                      }
-                    : {}),
-                  seed: a === "shuffle" ? nextSeed : a === "same" ? g.seed : 0,
+                  ...worldCopy(g),
+                  record: g.record,
+                  contract: g.contract,
+                  seed: g.seed,
                 }
               : {
                   ...worldCopy(g),
@@ -3559,17 +3971,7 @@
       document
         .querySelector('[data-d="pick/' + k + '"]')
         ?.focus({ preventScroll: true });
-    if (
-      [
-        "advance",
-        "resume",
-        "replay",
-        "new",
-        "same",
-        "shuffle",
-        "panel",
-      ].includes(a)
-    )
+    if (["advance", "resume", "replay", "same", "shuffle", "panel"].includes(a))
       $("modes").scrollIntoView();
     if (a === "advance" && db.game.history.length < 18 && $("learning")) {
       $("learning").classList.add("justClosed");

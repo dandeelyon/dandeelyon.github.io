@@ -556,7 +556,12 @@ const Winery = (() => {
           forecast = (h) => sum(channels, (_, c) => projected(t + h, i, c).q),
           available = Math.max(0, units(s, i, "finished") - forecast(0)),
           target = round(
-            forecast(1) +
+            (wave.gmBias
+              ? sum(channels, (_, c) => {
+                  const q = projected(t + 1, i, c).q;
+                  return c === 3 ? q : round(q * (1 + wave.gmBias / 100));
+                })
+              : forecast(1)) +
               (Math.max(0, a.cover - 1) * (forecast(2) + forecast(3))) / 2,
           );
         b.requested =

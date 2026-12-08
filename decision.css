@@ -1730,3 +1730,20 @@ input:invalid {
 .lcGraph .plotHelp{color:#f1f7f7;background:transparent;border:0;padding:5px 0;font-size:13px}
 .lcGraph .plotHelp summary,.lcGraph .eventCaption,.lcGraph .plotHelp p{color:#f1f7f7}
 .lcGraph .eventCaption{border-left:3px solid #b29b78;padding-left:10px}
+
+.coachHint,.gmCall,.callResult{margin:14px 0;padding:16px;border:1px solid #ccdcdc;border-radius:10px;background:#f7f9fa;min-width:0}
+.coachHint h3,.gmCall h3,.callResult h3{margin:8px 0 4px;font-size:1.1rem;line-height:1.25}
+.coachHint p,.gmCall p,.callResult p{margin:6px 0 12px;line-height:1.45}
+.coachHint summary,.gmCall summary,.callResult summary{color:#315d62;font-weight:600;cursor:pointer}
+.gmCall{border-top:4px solid #42858d;background:#fff}
+.gmCall .reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0;color:#385763;font-size:14px}
+.reads>div{padding:12px 9px;background:#e9f1f1;border-radius:7px}
+.reads strong{display:block;color:#172b38;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.gmCall label{display:block;margin:12px 0;font-weight:600}
+.gmCall select{display:block;width:100%;margin-top:5px}
+.callResult{border-left:4px solid #b29b78;background:#faf8f3}
+.expectation{padding-left:12px;border-left:3px solid #42858d}
+.gmCall details,.coachHint details{padding:9px 0;border-top:1px solid #d5e2e4}
+.gmCall .scroll,.lcNote .scroll{max-width:100%;overflow:auto}
+#lcHistory,.gmCall,.seasonGrid>div{min-width:0}
+@media(max-width:520px){.coachHint,.gmCall,.callResult{padding:11px}.gmCall .reads{gap:4px;font-size:12px}.reads>div{padding:9px 5px}.reads strong{font-size:1.15rem}}
