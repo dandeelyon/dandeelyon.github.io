@@ -10,7 +10,7 @@ const Challenge = (() => {
       null,
       ["Protect cash", { buffer: 95000, cover: 1 }],
       ["Build service stock", { cover: 3 }],
-      ["Balanced opening", { cover: 2, buffer: 45000 }],
+      ["Stage a lean opening", { cover: 1, buffer: 45000 }],
     ],
     [
       "Commercial",
@@ -32,7 +32,7 @@ const Challenge = (() => {
     ],
     [
       "Inventory",
-      "Chardonnay orders are backing up",
+      "A distributor cuts Chardonnay orders",
       "A distributor cuts Chardonnay orders by 48% from May through August. Reduce production or use price to move finished inventory.",
       "excess",
       ["Limit bottling", { cap1: 750 }],
@@ -81,7 +81,7 @@ const Challenge = (() => {
     [
       "Treasury",
       "Fund the harvest cycle",
-      "An urgent warehouse roof replacement requires $165,000 this month. This mandatory purchase is already in the forecast and depreciates over 96 months. Harvest invoices follow. Decide how to protect liquidity.",
+      "An urgent warehouse roof replacement requires $165,000 this month. This mandatory purchase is included in the operating outlook and depreciates over 96 months. Harvest invoices follow. Decide how to protect liquidity.",
       null,
       ["Secure credit now", { draw: 100000, buffer: 65000 }],
       ["Accelerate collections", { terms: 1, buffer: 55000 }],
@@ -169,12 +169,98 @@ const Challenge = (() => {
       ["Pinot emphasis", { tons0: 30, tons1: 16, tons2: 17 }],
     ],
   ];
-  function plan(history, draft) {
+  // Seed zero preserves every earlier saved mandate. Reveal sizes only on announcement.
+  function conditions(seed = 0) {
+    if (!seed) return {};
+    let x = seed >>> 0;
+    const pick = (a, b) => {
+      x = (Math.imul(1664525, x) + 1013904223) >>> 0;
+      return a + Math.floor((x / 4294967296) * (b - a + 1));
+    };
+    return {
+      slump: pick(13, 32),
+      excess: pick(32, 58),
+      inflation: pick(10, 24),
+      failure: pick(45, 88),
+      harvest: pick(15, 32),
+      opportunity: 10 * pick(30, 59),
+    };
+  }
+  function briefing(m, seed) {
+    let [from, title, body, event, ...actions] = briefs[m],
+      size = conditions(seed)[event];
+    if (size) body = body.replace(String(W.events[event].size), String(size));
+    return [from, title, body, event, ...actions];
+  }
+  // All financial amounts are integer cents. Status uses closed months only.
+  function health(rows) {
+    let recent = rows.filter((r) => r.closed).slice(-3);
+    if (!recent.length) return null;
+    let s = W.summary(recent),
+      last = recent.at(-1),
+      cash = last.b.cash - last.b.bridge,
+      reserve = last.a.buffer * 100,
+      margin = W.ratio(s.profit, s.revenue),
+      turns = W.ratio(
+        12 * W.sum(recent, (r) => r.cogs),
+        W.sum(recent, (r) => (r.begin.inv + r.b.inv) / 2),
+      );
+    let axes = [
+      ["Cash cushion", cash, last.b.bridge > 0 ? 2 : cash < reserve ? 1 : 0],
+      ["Net margin", margin, s.profit < 0 ? 2 : margin < 0.04 ? 1 : 0],
+      ["Orders filled", s.fill, s.fill < 0.85 ? 2 : s.fill < 0.95 ? 1 : 0],
+      ["Stock turns", turns, turns < 0.45 ? 2 : turns < 0.8 ? 1 : 0],
+    ];
+    return {
+      axes,
+      level: Math.max(...axes.map((a) => a[2])),
+      reserve,
+      s,
+      count: recent.length,
+    };
+  }
+  function verdict(rows) {
+    if (rows.length !== 24 || !rows.slice(0, 18).every((r) => r.closed))
+      return null;
+    let v = score(rows);
+    // Compare the displayed score at one decimal place. Use exact counts for service.
+    let mark = Math.round(v.total * 10) / 10,
+      tests = [
+        ["Board score of at least 60", mark >= 60],
+        ["Positive earnings over 18 months", v.s.profit > 0],
+        [
+          "Ship at least 90% of requested bottles",
+          10 * v.s.sold >= 9 * (v.s.sold + v.s.lost) && v.s.sold > 0,
+        ],
+        [
+          "Clear emergency debt by June and keep it clear through the projected handover",
+          rows[17].b.bridge === 0 && v.h.peak === 0,
+        ],
+      ],
+      won = tests.every((t) => t[1]);
+    return {
+      won,
+      tests,
+      mark,
+      tier: !won
+        ? "Mandate missed"
+        : mark >= 80
+          ? "Gold cellar"
+          : mark >= 70
+            ? "Silver cellar"
+            : "Bronze cellar",
+    };
+  }
+  function plan(history, draft, seed = 0) {
+    const sizes = conditions(seed);
     let p = W.plan(false);
     for (let m = 0; m <= history.length && m < 18; m++) {
       if (m === 8) p.committedCapex = { 8: 165000 };
       let event = briefs[m][3];
-      if (event) p.events[event].on = true;
+      if (event) {
+        p.events[event].on = true;
+        p.events[event].size = sizes[event] ?? p.events[event].size;
+      }
       let d = history[m] || draft;
       if (d) p.changes[m] = { ...d.changes };
       if (m < history.length) W.close(p);
@@ -231,6 +317,6 @@ const Challenge = (() => {
     ];
     return { axes, total: W.sum(axes, (a) => a[2]) / 5, s, h };
   }
-  return { briefs, plan, score };
+  return { briefs, plan, score, briefing, health, verdict };
 })();
 if (typeof module !== "undefined") module.exports = Challenge;

@@ -636,3 +636,256 @@ input:invalid {
 #desk .bar > * {
   min-width: 0;
 }
+/* The challenge displays committed outcomes and a separate incoming outlook. */
+.seasonGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: 18px;
+  align-items: start;
+}
+.mandate,
+.vitals,
+.closeNotice:not(:empty) {
+  margin: 12px 0 18px;
+  padding: 15px 20px;
+  background: white;
+  border: 1px solid #dbe4e5;
+  border-radius: 10px;
+}
+.mandate {
+  border-left: 5px solid #b29b78;
+}
+.mandate strong {
+  font-size: 19px;
+}
+.mandate p {
+  max-width: 90ch;
+  margin: 4px 0 10px;
+}
+.closeNotice:not(:empty) {
+  background: #e3efee;
+  border-left: 4px solid #315d62;
+}
+.question {
+  padding: 13px 15px;
+  background: #eff4f4;
+  border-radius: 7px;
+  margin: 14px 0;
+}
+.question p {
+  margin: 5px 0 10px;
+}
+.signals,
+.readValues {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.signal {
+  padding-left: 13px;
+  border-left: 4px solid #42858d;
+}
+.signal.severity1 {
+  border-color: #b88a40;
+}
+.signal.severity2 {
+  border-color: #bb5541;
+}
+.signal strong,
+.readValues strong {
+  display: block;
+  font-size: clamp(20px, 2.1vw, 29px);
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+.signal span {
+  font-size: 12px;
+  color: #435761;
+}
+.financeChart {
+  min-width: 0;
+  overflow: hidden;
+}
+.financeChart label {
+  color: #d1e3e5;
+  display: block;
+  min-width: 0;
+}
+.financeChart select {
+  display: block;
+  width: 100%;
+  margin: 4px 0 8px;
+  min-width: 0;
+}
+.legendLine {
+  font-size: 13px;
+  color: #78ecdf;
+  margin: 6px 0 12px;
+}
+.legendLine span {
+  display: inline-block;
+  color: #ffd297;
+}
+.seasonPlot {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  overflow: visible;
+  margin: 10px 0;
+}
+.seasonPlot text {
+  fill: #e6f1f1;
+  font:
+    13px I,
+    sans-serif;
+}
+.seasonPlot g {
+  cursor: pointer;
+}
+.seasonPlot g:focus circle,
+.seasonPlot g:hover circle {
+  stroke: #fff;
+  stroke-width: 3;
+}
+.chartControls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.readValues {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0;
+}
+.readValues strong {
+  font-size: clamp(18px, 1.8vw, 26px);
+  overflow-wrap: anywhere;
+}
+.readValues div:nth-child(2) strong {
+  color: #ffd297;
+}
+.readValues div:first-child strong {
+  color: #78ecdf;
+}
+#seasonResult {
+  padding: 0;
+  width: min(540px, 94%);
+  max-height: 91vh;
+}
+#seasonResult::backdrop {
+  background: #0c2029ca;
+  backdrop-filter: blur(4px);
+}
+.award {
+  text-align: center;
+  background: #172b38;
+  color: white;
+  padding: 24px;
+  border-radius: 9px;
+}
+.award h2 {
+  font-size: clamp(25px, 3vw, 36px);
+  margin: 8px 0;
+  color: white;
+}
+.award small,
+.award p {
+  color: #c8dcdf;
+}
+.cup {
+  width: 108px;
+  height: 108px;
+  color: #f3cd75;
+  display: block;
+  margin: 0 auto 12px;
+}
+.Silver .cup {
+  color: #c5dbe3;
+}
+.Bronze .cup {
+  color: #dfa47a;
+}
+.awardBody,
+.awardButtons {
+  padding: 16px 22px;
+}
+.awardButtons {
+  padding-top: 0;
+}
+.test {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 8px;
+  border-bottom: 1px solid #d7e1e2;
+  padding-bottom: 9px;
+}
+.test b {
+  color: #172b38;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #seasonResult[open] .cup {
+    animation: raiseCup 0.5s ease-out;
+  }
+  @keyframes raiseCup {
+    from {
+      transform: translateY(10px) scale(0.85);
+      opacity: 0.2;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 920px) {
+  .seasonGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .signals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seasonGrid .financeChart {
+    margin-top: 0;
+  }
+}
+@media (max-width: 650px) {
+  .chartControls,
+  .readValues {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .readValues div {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    align-items: center;
+  }
+  .seasonPlot text {
+    font-size: 12px;
+  }
+  .vitals,
+  .mandate {
+    padding: 13px;
+  }
+  .signal {
+    padding-left: 8px;
+  }
+  .signal small {
+    font-size: 10px;
+  }
+  .seasonGrid {
+    gap: 0;
+  }
+  #desk .sub button {
+    flex: 1 1 28%;
+  }
+  #desk .choice {
+    padding: 11px;
+  }
+  .financeChart {
+    padding: 14px;
+  }
+  .financeChart select {
+    font-size: 16px;
+  }
+}

@@ -169,7 +169,7 @@ function executive() {
   let action = (s, d, b) =>
     `<div class="item"><h3>${s}</h3><p>${d}</p>${b}</div>`;
   return (
-    `<div class="bar"><p>${start ? "Review the updated forecast, adjust future decisions and close the next month." : "Try authorizing a July line repair in Production. Compare earnings, then close January to roll the plan forward."}</p>${comparator()}</div><p>Forecast totals and changes against ${refName.toLowerCase()} · ${date(start)}–${date(end - 1)}</p>` +
+    `<div class="bar"><p>${start ? "Review the updated forecast, adjust future decisions and close the next month." : "Change a policy and compare the two paths. Inspect a month in the statements to see where the difference comes from."}</p>${comparator()}</div><p>Forecast totals and changes against ${refName.toLowerCase()} · ${date(start)}–${date(end - 1)}</p>` +
     stats(
       ["Net sales", short(A.revenue), delta(A.revenue - B.revenue)],
       ["Gross margin", pct(A.margin), delta(A.margin - B.margin, pp)],
@@ -177,7 +177,7 @@ function executive() {
       ["Order fill", pct(A.fill), delta(A.fill - B.fill, pp)],
       ["Ending cash", short(A.cash), delta(A.cash - B.cash)],
     ) +
-    `<div class="split"><div>${plot(
+    `${plot(
       metric,
       [
         ["Working plan", rows.map(f)],
@@ -186,7 +186,7 @@ function executive() {
       "Financial and operating outlook",
       `<select id="metric" aria-label="Chart measure">${join(Object.entries(metrics).map(([k, [s]]) => opt(k, s, k === metric)))}</select>`,
     )}
- ${card(
+ <div class="split"><div>${card(
    "Operating calendar",
    `<p>Amber months have unfilled orders, rejected fruit, reserve shortfalls or emergency funding. Select a month to inspect it.</p><div class="strip">${join(rows.map((x) => btn(W.monthNames[W.month(x.t)], `go/0/${x.t}`, (x.lost || x.exp.waste || x.b.cash < x.a.buffer * 100 || x.emergency ? "risk " : "") + (t === x.t ? "active" : ""))))}</div><h3>${date(t)} · ${r.closed ? "Realized" : "Planned"}</h3><p>${
      Object.keys(W.events)
