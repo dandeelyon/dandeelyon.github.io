@@ -850,6 +850,10 @@
       ' shipped</p></div><div class="awardBody"><p class="chair">“' +
       line +
       "”</p>" +
+      button("Review my decisions", "debrief", true) +
+      " " +
+      button("Replay this vintage", "same") +
+      recognition(g, v) +
       (r.renew
         ? button(
             "Negotiate contract " +
@@ -1193,7 +1197,6 @@
       (C.settlement(g, model(g).rows).renew
         ? button("Start a new career", "shuffle")
         : "") +
-      button("Replay this vintage", "same") +
       "</div>";
     d.showModal();
     d.scrollTop = 0;
@@ -1930,6 +1933,504 @@
     }
     return [...list, [["Continue current policy", {}], choices.length]];
   }
+  const L = CellarLearning,
+    signed = (x, f = money) => (x > 0 ? "+" : "") + f(x);
+  let lens = "earnings",
+    inspect = -1,
+    learningKey = "",
+    memo = {};
+  function cached(g, key, fn) {
+    const id = JSON.stringify([
+      g.seed,
+      C.cycle(g),
+      g.history.map((d) => [d.label, d.changes]),
+    ]);
+    if (id !== learningKey) {
+      memo = {};
+      learningKey = id;
+    }
+    return memo[key] ?? (memo[key] = fn());
+  }
+  function targetsView(g, v) {
+    const done = g.history.length === 18,
+      pass = L.gates(g, v),
+      peak = Math.max(v.rows[17].b.bridge, v.h.peak);
+    const values = [
+      (Math.round(v.total * 10) / 10).toFixed(1),
+      short(v.s.profit),
+      pct(v.s.fill),
+      short(peak),
+    ];
+    const labels = ["Board score", "Net earnings", "Shipped", "Emergency debt"];
+    const goals = [
+      "≥ " + C.target(g),
+      "Above $0",
+      "≥ 90%",
+      "$0 at June close and through handover",
+    ];
+    return (
+      "<small>" +
+      (done
+        ? "Final contract review"
+        : "Projected finish · current policy, before pending orders") +
+      '</small><div class="lcGoals">' +
+      values
+        .map(
+          (s, i) =>
+            '<div class="' +
+            (pass[i] ? "ahead" : "behind") +
+            '">' +
+            labels[i] +
+            "<strong>" +
+            s +
+            "</strong>" +
+            (pass[i]
+              ? done
+                ? "Met"
+                : "On track"
+              : done
+                ? "Missed"
+                : "At risk") +
+            " · " +
+            goals[i] +
+            "</div>",
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+  const lenses = {
+    earnings: "Total earnings",
+    cash: "Cash cushion",
+    service: "Orders filled",
+  };
+  function plot(g, v) {
+    const m = g.history.length,
+      i = inspect < 0 ? Math.max(0, m - 1) : inspect;
+    const a = L.series(v.rows, lens),
+      b = L.series(
+        cached(g, "opening", () => L.run(g, [])),
+        lens,
+      );
+    const fmt = lens === "service" ? (x) => n(x) + "%" : short,
+      delta = (x) => (lens === "service" ? n(x) + " pp" : money(x));
+    const diff = a[i] - b[i],
+      actual = i < m,
+      lo = Math.min(...a, ...b, lens === "service" ? 90 : 0),
+      hi = Math.max(...a, ...b, lens === "service" ? 100 : 100),
+      range = hi - lo || 1;
+    function svg(w) {
+      const X = (j) => 62 + (j * (w - 78)) / 17,
+        Y = (y) => 19 + (126 * (hi - y)) / range;
+      const line = (arr, start, end, color, dash) =>
+        '<polyline fill="none" stroke="' +
+        color +
+        '" stroke-width="3" stroke-linejoin="round" stroke-dasharray="' +
+        dash +
+        '" points="' +
+        arr
+          .map((y, j) => (j >= start && j <= end ? X(j) + "," + Y(y) : ""))
+          .join(" ") +
+        '"/>';
+      const target = lens === "service" ? 90 : 0;
+      return (
+        '<svg class="lcPlot" viewBox="0 0 ' +
+        w +
+        ' 178" role="img" aria-label="Monthly ' +
+        lenses[lens] +
+        '. Select a month below for exact comparisons.">' +
+        [hi, (hi + lo) / 2, lo]
+          .map(
+            (y) =>
+              '<path d="M62 ' +
+              Y(y) +
+              "H" +
+              (w - 16) +
+              '" stroke="#49616e"/><text x="56" y="' +
+              (Y(y) + 4) +
+              '" text-anchor="end">' +
+              fmt(y) +
+              "</text>",
+          )
+          .join("") +
+        '<path d="M62 ' +
+        Y(target) +
+        "H" +
+        (w - 16) +
+        '" stroke="#fff" opacity=".55"/>' +
+        line(b, 0, 17, "#ffc680", "7 5") +
+        line(a, Math.max(0, m - 1), 17, "#74dcd7", "2 5") +
+        line(a, 0, m - 2, "#74eee3", "none") +
+        (m > 1
+          ? `<path class="lcNew" pathLength="1" stroke-dasharray="1 1" stroke="#74eee3" stroke-width="3" d="M${X(m - 2)} ${Y(a[m - 2])} L${X(m - 1)} ${Y(a[m - 1])}"/>`
+          : "") +
+        '<path d="M' +
+        X(i) +
+        ' 10V151" stroke="#fff" opacity=".5"/>' +
+        a
+          .map(
+            (y, j) =>
+              '<circle cx="' +
+              X(j) +
+              '" cy="' +
+              Y(y) +
+              '" r="' +
+              (j === i ? 5 : j < m ? 2.6 : 0) +
+              '" fill="#75eee2" stroke="#172b38"/>',
+          )
+          .join("") +
+        '<circle cx="' +
+        X(i) +
+        '" cy="' +
+        Y(b[i]) +
+        '" r="4" fill="none" stroke="#ffc680" stroke-width="2"/>' +
+        [0, 5, 11, 17]
+          .map(
+            (j) =>
+              '<text x="' +
+              X(j) +
+              '" y="168" text-anchor="' +
+              (j === 17 ? "end" : "middle") +
+              '">' +
+              date(j).replace("20", "’") +
+              "</text>",
+          )
+          .join("") +
+        a
+          .map(
+            (_, j) =>
+              '<rect data-d="look/' +
+              j +
+              '" x="' +
+              (X(j) - (w - 78) / 34) +
+              '" y="5" width="' +
+              (w - 78) / 17 +
+              '" height="148" fill="transparent" style="cursor:pointer"><title>' +
+              date(j) +
+              " · " +
+              fmt(a[j]) +
+              " / opening " +
+              fmt(b[j]) +
+              "</title></rect>",
+          )
+          .join("") +
+        "</svg>"
+      );
+    }
+    const exact = lens === "service" ? fmt : money;
+    return (
+      '<div class="lcGraph"><div class="bar"><small>' +
+      (actual ? "Closed" : "Outlook") +
+      " · " +
+      date(i) +
+      "</small><div>" +
+      Object.entries(lenses)
+        .map(([k, t]) => button(t, "lens/" + k, k === lens))
+        .join(" ") +
+      '</div></div><strong class="lcValue">' +
+      exact(a[i]) +
+      '</strong> <span class="' +
+      (diff >= 0 ? "up" : "down") +
+      '">' +
+      (diff === 0
+        ? "Level with"
+        : delta(Math.abs(diff)) + (diff > 0 ? " above" : " below")) +
+      ' opening forecast</span><div class="lcLegend">━ Closed　┈ Outlook　<span>– – Opening forecast · ' +
+      exact(b[i]) +
+      "</span></div>" +
+      svg(650) +
+      svg(330) +
+      '<div class="bar"><label>Inspect month <select id="lcMonth">' +
+      a
+        .map((_, j) =>
+          opt(j, date(j) + (j < m ? " · closed" : " · outlook"), j === i),
+        )
+        .join("") +
+      "</select></label><span>" +
+      {
+        earnings: "Cumulative net earnings",
+        cash: "Cash less emergency debt",
+        service:
+          "Cumulative bottles shipped ÷ requested · pp = percentage points",
+      }[lens] +
+      "</span></div></div>"
+    );
+  }
+  function delayed(g, v, i) {
+    if (!i) return "";
+    return cached(g, "delay" + i, () => {
+      let best = null;
+      for (let j = 0; j < i; j++) {
+        const history = g.history.slice(0, i + 1);
+        history[j] = { changes: {} };
+        const other = W.run(C.plan(history, null, g.seed, C.market(g)), i + 1)[
+          i
+        ];
+        const delta = v.rows[i].profit - other.profit;
+        if (delta && (!best || Math.abs(delta) > Math.abs(best.delta)))
+          best = { j, delta };
+      }
+      if (!best) return "";
+      return (
+        '<p class="lcDelayed"><b>Still affecting this close · ' +
+        date(best.j) +
+        "</b><br>" +
+        esc(g.history[best.j].label) +
+        " had the largest delayed earnings effect this month. Earnings were " +
+        money(Math.abs(best.delta)) +
+        (best.delta > 0 ? " higher" : " lower") +
+        " than in a replay without that month’s instructions, keeping later orders fixed. " +
+        button("Follow the decision", "traceLearn/" + best.j) +
+        "</p>"
+      );
+    });
+  }
+  function lesson(g, v) {
+    const m = g.history.length,
+      i = inspect < 0 ? Math.max(0, m - 1) : inspect;
+    if (i >= m)
+      return "<p>This outlook includes announced events and assumes you keep the incoming policy. Pending choices enter when you close. The opening forecast stays fixed so you can see how the vintage unfolds.</p>";
+    const r = v.rows[i],
+      alt = cached(g, "omit" + i, () => L.omit(g, i))[i],
+      pre = cached(g, "pre" + i, () => L.run(g, g.history.slice(0, i)))[i];
+    const diff = r.profit - alt.profit,
+      change = r.profit - pre.profit;
+    return (
+      "<small>Close review · " +
+      date(i) +
+      "</small><h3>" +
+      esc(g.history[i].label) +
+      "</h3><p>Monthly earnings were <b>" +
+      money(r.profit) +
+      "</b>, " +
+      (change === 0
+        ? "in line with the incoming forecast"
+        : money(Math.abs(change)) +
+          (change > 0 ? " above" : " below") +
+          " the incoming forecast") +
+      ". You shipped " +
+      n(r.sold) +
+      " of " +
+      n(r.demand) +
+      " bottles.</p><p><b>What did your orders change?</b> Compared with keeping the incoming policy under the same conditions, this month’s instructions changed earnings by <b>" +
+      signed(diff) +
+      "</b>, shipments by <b>" +
+      signed(r.sold - alt.sold, n) +
+      "</b> bottles and closing cash by <b>" +
+      signed(r.b.cash - alt.b.cash) +
+      "</b>.</p>" +
+      delayed(g, v, i) +
+      "<details><summary>Explain the earnings gap</summary><p>The opening line is January’s original plan. The incoming forecast uses everything known just before this decision. Both can differ from the close.</p><p>Incoming monthly forecast " +
+      money(pre.profit) +
+      " · change under unchanged policy " +
+      signed(alt.profit - pre.profit) +
+      " · effect of your instructions " +
+      signed(diff) +
+      " = " +
+      money(r.profit) +
+      ".</p><p>Compared with unchanged policy, gross profit moved " +
+      signed(r.gross - alt.gross) +
+      " and costs below gross profit moved " +
+      signed(r.gross - r.profit - (alt.gross - alt.profit)) +
+      ". Later effects can differ.</p>" +
+      button("Trace later effects", "traceLearn/" + i) +
+      " " +
+      button("Replay from " + date(i), "retryLearn/" + i) +
+      "</details>"
+    );
+  }
+  function teamBrief(g, v) {
+    const m = g.history.length,
+      r = v.rows[m],
+      ahead = v.rows.slice(m, m + 3),
+      peak = Math.max(...ahead.map((x) => x.b.bridge)),
+      lost = sum(ahead, (x) => x.lost);
+    const p = r.products
+      .slice()
+      .sort(
+        (a, b) =>
+          b.lost - a.lost ||
+          a.fg / Math.max(1, a.demand) - b.fg / Math.max(1, b.demand),
+      )[0];
+    const flags = L.gates(g, v).filter((x) => !x).length;
+    const voices = [
+      [
+        peak ? 5 : r.operating < 0 ? 2 : 0,
+        "CFO",
+        money(r.operating) +
+          " operating cash this month. " +
+          (peak
+            ? "Emergency borrowing could reach " +
+              money(peak) +
+              " within three months."
+            : "No emergency balance projected over the next three months.") +
+          " When do invoices turn into cash?",
+        "Finance",
+      ],
+      [
+        lost ? 4 : 0,
+        "Sales director",
+        n(lost) +
+          " unfilled bottles projected over three months. How much demand can the cellar actually serve?",
+        "Ledger",
+      ],
+      [
+        p.lost ? 3 : 1,
+        "Winemaker",
+        wines[p.i].short +
+          " could finish this month with " +
+          n(p.fg) +
+          " ready and " +
+          n(p.lost) +
+          " bottles of unmet demand. What will be ready before the next sales peak?",
+        "Ledger",
+      ],
+      [
+        r.outside || r.capex ? 3 : 0,
+        "Operations",
+        n(r.inside) +
+          " bottles on our line and " +
+          n(r.outside) +
+          " on mobile equipment this month. Capital spending is " +
+          money(r.capex) +
+          ". What capacity will we need later?",
+        "Finance",
+      ],
+      [
+        flags ? 2 : 0,
+        "Board chair",
+        flags
+          ? flags +
+            " renewal condition" +
+            (flags === 1 ? " is" : "s are") +
+            " at risk on current policy. Which gap will take longest to close?"
+          : "All four conditions look achievable on current policy. How much room is there for a surprise?",
+        "Scorecard",
+      ],
+    ].sort((a, b) => b[0] - a[0]);
+    const voice = ([, who, t, link]) =>
+      "<p><b>" +
+      who +
+      "</b> · " +
+      t +
+      " " +
+      button(link, "panel/" + link) +
+      "</p>";
+    return (
+      "<small>Management briefing · " +
+      date(m) +
+      " outlook</small>" +
+      voices.slice(0, 2).map(voice).join("") +
+      "<details><summary>Hear the other three perspectives</summary>" +
+      voices.slice(2).map(voice).join("") +
+      "</details>"
+    );
+  }
+  function classroom(g, v) {
+    const m = g.history.length;
+    return (
+      '<section id="learning" tabindex="-1">' +
+      (m < 18
+        ? '<div class="bar lcNext"><b>' +
+          esc(C.briefing(m, g.seed)[1]) +
+          "</b>" +
+          button("Make " + date(m) + " decision ↓", "nextBrief", true) +
+          "</div>"
+        : "") +
+      '<div class="lcSplit"><div id="lcHistory">' +
+      plot(g, v) +
+      '<div class="lcNote">' +
+      lesson(g, v) +
+      '</div></div><div class="lcNote">' +
+      targetsView(g, v) +
+      (m < 18
+        ? teamBrief(g, v)
+        : button("Review my decisions", "debrief", true)) +
+      "</div></div>" +
+      (m < 18
+        ? button("Go to " + date(m) + " decision ↓", "nextBrief", true)
+        : "") +
+      "</section>"
+    );
+  }
+  function recognition(g, v) {
+    return L.honors(g, v)
+      .map(
+        ([name, why]) =>
+          '<p class="lcHonor"><b>◆ ' + name + "</b> · " + why + "</p>",
+      )
+      .join("");
+  }
+  function debrief(g, v) {
+    const effects = cached(g, "effects", () => L.effects(g, v)),
+      ranked = effects.slice().sort((a, b) => b.points - a.points);
+    const best = ranked[0],
+      worst = ranked.at(-1);
+    const line = (x) =>
+      "<b>" +
+      date(x.i) +
+      " · " +
+      esc(x.label) +
+      "</b><p>" +
+      signed(x.points, n) +
+      " board points · " +
+      signed(x.profit) +
+      " total earnings · " +
+      signed(x.fill, n) +
+      " percentage points shipped · " +
+      signed(x.cash) +
+      " ending cash.</p><p>Of that earnings difference, " +
+      signed(x.now) +
+      " came in the decision month and " +
+      signed(x.profit - x.now) +
+      " came later.</p>" +
+      button("Trace in ledger", "traceLearn/" + x.i) +
+      " " +
+      button("Replay from " + date(x.i), "retryLearn/" + x.i);
+    const d = $("learningDialog");
+    d.innerHTML =
+      '<div class="bar"><small>Executive performance review</small>' +
+      button("Close", "closeLearn") +
+      '</div><h2 id="reviewTitle">What moved the result?</h2>' +
+      targetsView(g, v) +
+      "<p>Board score " +
+      signed(Math.round(v.total * 10) / 10 - C.target(g), n) +
+      " points versus target · " +
+      money(v.s.profit) +
+      " net earnings · " +
+      n(v.s.lost) +
+      " missed bottles. " +
+      (v.s.fill < 0.9
+        ? "At the same demand, " +
+          n(Math.ceil((9 * (v.s.sold + v.s.lost)) / 10) - v.s.sold) +
+          " more bottles would have met the shipping target."
+        : "") +
+      "</p>" +
+      recognition(g, v) +
+      "<p>Each comparison reruns this vintage without one month’s instructions. The incoming policy continues, later explicit orders stay fixed and inherited settings can change. Differences overlap. Do not add them together.</p>" +
+      (best.points > 0.004
+        ? "<h3>Largest lift to your board score</h3>" + line(best)
+        : "<p>No single month lifted the score by 0.01 points or more against unchanged policy.</p>") +
+      (worst.points < -0.004
+        ? "<h3>Largest drag on your board score</h3>" + line(worst)
+        : "<p>No material single-month drag on the board score.</p>") +
+      "<h3>Explore all 18 decisions</h3><p>Replaying saves this run in Strategies. Keep the same vintage and try a different choice.</p>" +
+      effects
+        .map(
+          (x) =>
+            "<details><summary>" +
+            date(x.i) +
+            " · " +
+            signed(x.points, n) +
+            " pts</summary>" +
+            line(x) +
+            "</details>",
+        )
+        .join("");
+    d.showModal();
+    d.scrollTop = 0;
+  }
+
   function inbox(g, v, m) {
     if (m === 18)
       return (
@@ -1943,6 +2444,7 @@
             button("New career", "shuffle") +
             "</div><p>Replaying retains this contract. A new career starts at contract one. Both save this run.</p>",
         ) +
+        classroom(g, v) +
         financials(g, v, m, false) +
         scorecard(v, m)
       );
@@ -2000,7 +2502,7 @@
         )
       : "";
     return (
-      '<div class="seasonGrid"><div>' +
+      '<div class="seasonGrid" id="nextBrief" tabindex="-1"><div>' +
       card(
         title,
         "<small>" +
@@ -2301,17 +2803,21 @@
       '</div><div class="closeNotice" role="status">' +
       msg +
       "</div>" +
-      (panel === "Finance"
-        ? ""
-        : m
-          ? healthStrip(v, m)
-          : '<div class="mandate"><strong>Win the board’s mandate</strong><p>' +
-            rules(db.game) +
-            "</p>" +
-            button("Scoring rules", "panel/Scorecard") +
-            " " +
-            button("Change vintage", "panel/Strategies") +
-            "</div>") +
+      (panel === "Inbox"
+        ? m === 18
+          ? ""
+          : classroom(g, v)
+        : panel === "Finance"
+          ? ""
+          : m
+            ? healthStrip(v, m)
+            : '<div class="mandate"><strong>Win the board’s mandate</strong><p>' +
+              rules(db.game) +
+              "</p>" +
+              button("Scoring rules", "panel/Scorecard") +
+              " " +
+              button("Change vintage", "panel/Strategies") +
+              "</div>") +
       {
         Inbox: () => inbox(g, v, m),
         Finance: () => financials(g, v, m, true),
@@ -2331,6 +2837,12 @@
         false,
       );
     const id = e.target.id;
+    if (id === "lcMonth") {
+      inspect = +e.target.value;
+      refreshLearning();
+      $("lcMonth").focus({ preventScroll: true });
+      return;
+    }
     if ($("trendDrawer")) trendOpen = $("trendDrawer").open;
     if (id === "columnMode" && e.target.value === "replay") trendOpen = true;
     if (id === "compareSave" || id === "columnMode") {
@@ -2350,6 +2862,12 @@
     refreshChart();
     $(id).focus({ preventScroll: true });
   });
+  function refreshLearning() {
+    const g = db.game,
+      v = model(g);
+    $("lcHistory").innerHTML =
+      plot(g, v) + '<div class="lcNote">' + lesson(g, v) + "</div>";
+  }
   function refreshChart() {
     if (panel !== "Inbox") {
       show();
@@ -2381,6 +2899,55 @@
       g = db.game,
       m = g.history.length;
     msg = "";
+    if (a === "nextBrief") {
+      $("nextBrief").focus();
+      $("nextBrief").scrollIntoView();
+      return;
+    }
+    if (a === "look" || a === "lens") {
+      if (a === "look") inspect = +k;
+      else lens = k;
+      refreshLearning();
+      if (a === "lens")
+        document
+          .querySelector('[data-d="lens/' + k + '"]')
+          .focus({ preventScroll: true });
+      return;
+    }
+    if (a === "debrief") {
+      debrief(g, model(g));
+      return;
+    }
+    if (a === "closeLearn") {
+      $("learningDialog").close();
+      return;
+    }
+    if (a === "traceLearn" || a === "retryLearn") {
+      $("learningDialog").close();
+      $("seasonResult").close();
+      if (a === "traceLearn") {
+        selected = +k;
+        panel = "Ledger";
+        show();
+        $("trace").scrollIntoView({ block: "center" });
+        $("trace").focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (
+      [
+        "advance",
+        "resume",
+        "replay",
+        "new",
+        "same",
+        "shuffle",
+        "sign",
+        "rewindHere",
+        "retryLearn",
+      ].includes(a)
+    )
+      inspect = -1;
     if (a === "ranks") {
       rankDialog();
       return;
@@ -2417,12 +2984,14 @@
       k = "Strategies";
     }
     const rewindAt =
-      a === "rewindHere"
-        ? +$("restartMonth").value
-        : a === "replay"
-          ? +$("rewind").value
-          : 0;
-    if (a === "rewindHere") a = "replay";
+      a === "retryLearn"
+        ? +k
+        : a === "rewindHere"
+          ? +$("restartMonth").value
+          : a === "replay"
+            ? +$("rewind").value
+            : 0;
+    if (a === "rewindHere" || a === "retryLearn") a = "replay";
     if (a === "submitCounter") {
       const form = $("bargain");
       if (!form || g.counter || m !== 18) return;
@@ -2660,6 +3229,11 @@
       ].includes(a)
     )
       $("modes").scrollIntoView();
+    if (a === "advance" && db.game.history.length < 18 && $("learning")) {
+      $("learning").classList.add("justClosed");
+      $("learning").focus({ preventScroll: true });
+      $("learning").scrollIntoView();
+    }
   });
   $("desk").addEventListener("submit", (e) => {
     e.preventDefault();

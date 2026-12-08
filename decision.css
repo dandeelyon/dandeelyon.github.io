@@ -1666,3 +1666,42 @@ input:invalid {
   #modes.row button { width: 100%; min-height: 44px; margin: 0; }
   #modes.row [data-d="challenge"] { grid-column: 1 / -1; font-size: 1rem; }
 }
+#learning{margin:12px 0 20px;outline:none;scroll-margin-top:12px}
+.lcSplit{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;margin-bottom:10px}
+.lcGraph,.lcNote{padding:17px;border-radius:12px}
+.lcGraph{background:#172b38;color:white;container-type:inline-size}
+.lcGraph small,.lcGraph label,.lcGraph .bar{color:#e7f2f2}
+.lcGraph button{padding:7px 9px;font-size:13px}
+.lcGraph button.primary{background:#86e2d8;color:#172b38}
+.lcValue{font-size:clamp(23px,3vw,34px);display:inline-block;margin:9px 5px 4px 0;font-variant-numeric:tabular-nums}
+.lcGraph .up{color:#89eee1}.lcGraph .down{color:#ffb097}
+.lcLegend,.lcGraph .bar span{font-size:13px;color:#89eee1}
+.lcGraph .bar span{color:#dae8eb}
+.lcLegend span{color:#ffc680}
+.lcGraph select{display:inline-block;width:auto;padding:6px}
+.lcGraph svg.lcPlot{width:100%;height:auto;display:block;min-height:0;margin:6px 0}
+.lcPlot text{fill:#ebf4f6;font:12px system-ui}
+.lcGraph svg.lcPlot+svg.lcPlot{display:none}
+@container(max-width:490px){.lcGraph svg.lcPlot:first-of-type{display:none}.lcGraph svg.lcPlot+svg.lcPlot{display:block}}
+.lcNote{background:white;border:1px solid #d6e2e2}
+#lcHistory .lcNote{margin-top:10px}
+.lcNote p,#learningDialog p{margin:9px 0;line-height:1.5}
+.lcNote button{padding:4px 9px;font-size:14px}
+.lcNote h3{margin:6px 0}
+.lcGoals{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:14px 0 22px}
+.lcGoals>div,.lcHonor{border-left:3px solid #42858d;padding-left:10px;font-size:14px}
+.lcGoals .behind{border-color:#bf673f}
+.lcGoals strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.lcHonor{border-color:#b29b78;padding:9px;background:#faf6ee}
+#learningDialog{width:min(680px,95%);max-height:88vh;overflow:auto}
+#learningDialog details,.lcNote details{padding:10px 0;border-top:1px solid #d6e2e2}
+#learningDialog summary,.lcNote summary{cursor:pointer;color:#315d62;font-weight:600}
+@media(max-width:850px){.lcSplit{grid-template-columns:minmax(0,1fr)}.lcGraph,.lcNote{padding:12px}}
+.lcNext{margin-bottom:12px}
+.lcGraph .bar button:not(.primary),.lcGraph .bar select,.lcGraph .bar option{color:#172b38;background:#fff}
+.lcGraph .bar button:not(.primary):hover{background:#d6f1ef}
+.lcDelayed{border-left:3px solid #b29b78;padding-left:12px}
+@media(prefers-reduced-motion:no-preference){
+ #learning.justClosed .lcNew{animation:lcDraw .85s ease-out both}
+ @keyframes lcDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
