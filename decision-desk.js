@@ -689,10 +689,59 @@
       "<p>Medals start at 60 for bronze, 80 for silver and 90 for gold. Renewal targets rise from 60 to 80, 90 and then 95. A medal alone may no longer be enough.</p></details>"
     );
   }
+  function bargaining(g, r) {
+    const form = $("bargain");
+    if (!form) return;
+    const kind = +form.elements.request.value,
+      level = +form.elements.size.value;
+    const { deal, risk } = C.proposal(g, r, kind, level),
+      base = C.offers(g, r)[0];
+    const ask =
+      kind === 1
+        ? money(deal.salary - base.salary) + " more per year"
+        : kind === 2
+          ? money(deal.bonus - base.bonus) + " more on hitting the target"
+          : level +
+            " additional month" +
+            (level === 1 ? "" : "s") +
+            " of severance";
+    $("askSize").textContent = level + " / 10";
+    $("askPreview").innerHTML =
+      "<b>" +
+      ask +
+      "</b><p>Annual salary " +
+      money(deal.salary) +
+      " · target bonus " +
+      money(deal.bonus) +
+      " · severance " +
+      deal.months +
+      " months (" +
+      money(Math.round((deal.salary * deal.months) / 12)) +
+      ')</p><div class="riskVote"><strong>' +
+      risk.toFixed(1) +
+      "% chance of dismissal</strong>" +
+      meter(risk / 100) +
+      "<span>Score " +
+      r.mark.toFixed(1) +
+      " · " +
+      (r.mark - r.target).toFixed(1) +
+      " points above your contract target</span></div>";
+    $("sendCounter").textContent =
+      "Submit counteroffer · " + risk.toFixed(1) + "% risk";
+  }
+  function negotiateForm() {
+    return '<form id="bargain"><h3>Make one counteroffer</h3><p>You can sign the original offer above with zero negotiation risk. Moving the slider is safe. Only submitting calls a vote.</p><label>What do you want?<select name="request"><option value="1">Higher guaranteed salary</option><option value="2">Larger performance bonus</option><option value="3">More severance protection</option></select></label><label>Size of request · <output id="askSize"></output><input name="size" type="range" min="1" max="10" step="1" value="3"></label><div class="askScale"><span>Modest</span><span>Test their patience</span></div><div id="askPreview" aria-live="polite"></div><p><b>One vote.</b> If accepted, you can sign either package. If rejected, both offers disappear and your employment ends. Only your existing contract pays out.</p><details><summary>How the board weighs the request</summary><p>A higher score and a wider margin above target improve your leverage. Larger requests raise the odds of dismissal. At the same slider position, guaranteed salary draws the most resistance, then severance, then a conditional bonus. The odds are fictional game rules. The same vintage and contract reuse the same board draw in this browser.</p></details><button type="button" id="sendCounter" data-d="submitCounter"></button></form>';
+  }
+  $("seasonResult").addEventListener("input", (e) => {
+    if (e.target.closest("#bargain")) bargaining(db.game, activeReview);
+  });
+  $("seasonResult").addEventListener("submit", (e) => e.preventDefault());
+  let activeReview = null;
   function offerScreen() {
     const g = db.game,
       r = C.settlement(g, model(g).rows);
     if (!r?.renew) return;
+    activeReview = r;
     const d = $("seasonResult"),
       deals = C.offers(g, r),
       next = r.term + 1;
@@ -733,19 +782,19 @@
       "% of original base demand.</p>" +
       terms(0) +
       (g.counter
-        ? "<p>The chair has returned a final counteroffer. You may sign either package.</p>" +
+        ? (g.vote
+            ? '<p class="voteYes"><b>Motion carried.</b> The chair congratulates you on your restraint. The minutes record a ' +
+              g.vote.risk.toFixed(1) +
+              "% dismissal risk. Either package is yours to sign.</p>"
+            : "<p>Your previously approved counteroffer is still valid. You may sign either package.</p>") +
           terms(g.counter)
-        : '<h3>Make one counterproposal</h3><p>Ask for more guaranteed salary, a larger performance bonus or protection if the board lets you go. The original offer stays available.</p><div class="row">' +
-          deals
-            .slice(1)
-            .map((c, j) => button(c.name, "counter/" + (j + 1)))
-            .join("") +
-          "</div>") +
+        : negotiateForm()) +
       "<p>The parent company pays your salary for 18 months. The bonus depends on meeting the next target. Severance applies on dismissal. Signing saves this run and starts the next assignment.</p>" +
       button("Decide later", "dismiss") +
       "</div>";
+    bargaining(g, r);
     d.showModal();
-    d.scrollTop = 0;
+    d.scrollTop = g.vote ? d.querySelector(".voteYes").offsetTop - 15 : 0;
   }
   function outcome(g, v, dialog = false) {
     const r = C.settlement(g, v.rows),
@@ -753,23 +802,32 @@
       final = r.term === 5;
     const heading = final
       ? "You’re fired. Unanimously."
-      : r.renew
-        ? "You won · " + r.tier
-        : "The board declined renewal";
+      : g.vote?.fired
+        ? "Emergency board meeting · You’re fired"
+        : r.renew
+          ? "You won · " + r.tier
+          : "The board declined renewal";
     const line = final
       ? r.met
         ? "You exceeded the board’s expectations. Unfortunately, the chair’s nephew has just completed a weekend course in wine appreciation."
         : "The board had already printed the chair’s nephew’s business cards. Your results have saved everyone an awkward conversation."
-      : r.renew
+      : g.vote?.fired
         ? [
-            "The board is delighted. Your reward is a raise and a harder job.",
-            "The directors have voted to retain you. They have also voted to move the goalposts.",
-            "The board would like another gold. This time, please make it a better gold.",
-            "Your position has never been more secure, according to a statement prepared by Legal.",
-          ][r.term - 1]
-        : medal
-          ? "You may keep the trophy. Please leave the office keys with reception."
-          : "The board thanks you for your service. Your parking space has been returned to visitor inventory.";
+            "",
+            "After reviewing your salary expectations, the board has decided to explore internal candidates.",
+            "The committee applauds your confidence in next year’s results. Someone else will be responsible for delivering them.",
+            "Your request for additional severance prompted the board to review how much it would cost to fire you today.",
+          ][g.vote.kind]
+        : r.renew
+          ? [
+              "The board is delighted. Your reward is a raise and a harder job.",
+              "The directors have voted to retain you. They have also voted to move the goalposts.",
+              "The board would like another gold. This time, please make it a better gold.",
+              "Your position has never been more secure, according to a statement prepared by Legal.",
+            ][r.term - 1]
+          : medal
+            ? "You may keep the trophy. Please leave the office keys with reception."
+            : "The board thanks you for your service. Your parking space has been returned to visitor inventory.";
     return (
       '<div class="award ' +
       (medal ? r.tier.split(" ")[0] : "miss") +
@@ -804,9 +862,13 @@
         : "<p><b>Employment ended.</b> " +
           (final
             ? "The succession plan was approved before your review."
-            : "Your contract required " +
-              r.target +
-              " points and all operating conditions.") +
+            : g.vote?.fired
+              ? "The board withdrew both offers. Your request carried a " +
+                g.vote.risk.toFixed(1) +
+                "% dismissal risk. You keep your medal, earned bonus and any severance under your outgoing contract."
+              : "Your contract required " +
+                r.target +
+                " points and all operating conditions.") +
           "</p><p>Severance · <b>" +
           money(r.severance) +
           "</b></p>" +
@@ -2195,16 +2257,29 @@
           ? +$("rewind").value
           : 0;
     if (a === "rewindHere") a = "replay";
-    if ($("seasonResult").open) $("seasonResult").close();
-    if (a === "negotiate") {
-      offerScreen();
+    if (a === "submitCounter") {
+      const form = $("bargain");
+      if (!form || g.counter || m !== 18) return;
+      const key = C.cycle(g) + "-" + (g.seed || 0);
+      db.boardDraws ??= {};
+      if (db.boardDraws[key] === undefined)
+        db.boardDraws[key] =
+          crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+      db.game = C.vote(
+        g,
+        model(g).rows,
+        +form.elements.request.value,
+        +form.elements.size.value,
+        db.boardDraws[key],
+      );
+      $("seasonResult").close();
+      show();
+      if (db.game.vote.fired) ceremony();
+      else offerScreen();
       return;
     }
-    if (a === "counter") {
-      const r = C.settlement(g, model(g).rows);
-      if (!r?.renew || g.counter || ![1, 2, 3].includes(+k)) return;
-      g.counter = +k;
-      show();
+    if ($("seasonResult").open) $("seasonResult").close();
+    if (a === "negotiate") {
       offerScreen();
       return;
     }

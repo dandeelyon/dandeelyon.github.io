@@ -1558,3 +1558,50 @@ input:invalid {
   max-height: 90dvh;
   overflow: auto;
 }
+#bargain label {
+  display: block;
+  margin: 14px 0 4px;
+  color: #172b38;
+}
+#bargain select,
+#bargain input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  margin: 6px 0;
+}
+#bargain input {
+  accent-color: #315d62;
+  min-height: 30px;
+  padding: 0;
+}
+.askScale {
+  display: flex;
+  justify-content: space-between;
+  color: #526570;
+  font-size: 13px;
+}
+#askPreview {
+  margin-top: 16px;
+}
+.riskVote,
+.voteYes {
+  padding: 14px;
+  border-radius: 8px;
+  background: #fff3df;
+  color: #6b3816;
+}
+.voteYes {
+  background: #e4f3ef;
+  color: #174b48;
+}
+.riskVote span {
+  font-size: 14px;
+}
+#sendCounter {
+  background: #773524;
+  color: white;
+  width: 100%;
+  padding: 12px;
+}

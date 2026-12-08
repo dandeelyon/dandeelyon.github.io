@@ -340,7 +340,7 @@ const Challenge = (() => {
     const term = cycle(g),
       c = contract(g),
       met = r.won && r.mark >= target(g),
-      renew = met && term < 5;
+      renew = met && term < 5 && !g.vote?.fired;
     const base = Math.round(c.salary * 1.5),
       bonus = met ? c.bonus : 0,
       severance = renew ? 0 : Math.round((c.salary * c.months) / 12);
@@ -356,6 +356,7 @@ const Challenge = (() => {
       target: target(g),
       seed: g.seed || 0,
       contract: c,
+      vote: g.vote || null,
     };
   }
   function offers(g, r) {
@@ -363,7 +364,7 @@ const Challenge = (() => {
     const old = contract(g).salary,
       leverage = Math.min(5, Math.floor((r.mark - target(g)) / 4));
     // The chair trades fixed compensation against contingent pay.
-    return [
+    const packages = [
       ["Board offer", 6, 12, 2],
       ["Higher salary", 10, 0, 0],
       ["Performance bonus", 3, 30, 0],
@@ -374,6 +375,54 @@ const Challenge = (() => {
       bonus: Math.round((old * bonus) / 10000) * 100,
       months,
     }));
+    // Retain previously approved packages from saves made before board votes.
+    if (g.vote && !g.vote.fired) packages[g.counter] = g.vote.deal;
+    return packages;
+  }
+  // Fictional board preferences. A guaranteed raise is more expensive to
+  // concede than a contingent award. Use the displayed probability for the vote.
+  function proposal(g, r, kind, level) {
+    if (
+      !r?.renew ||
+      g.counter ||
+      ![1, 2, 3].includes(kind) ||
+      !Number.isInteger(level) ||
+      level < 1 ||
+      level > 10
+    )
+      throw Error("Counteroffer unavailable");
+    const deal = {
+      ...offers(g, r)[0],
+      name: [
+        "",
+        "Salary agreement",
+        "Performance agreement",
+        "Severance agreement",
+      ][kind],
+    };
+    if (kind === 1)
+      deal.salary += Math.round((deal.salary * level * 0.03) / 1200) * 1200;
+    if (kind === 2)
+      deal.bonus += Math.round((deal.salary * level * 0.06) / 100) * 100;
+    if (kind === 3) deal.months += level;
+    const leverage = 0.55 * (r.mark - target(g)) + 0.2 * (r.mark - 60);
+    const pressure =
+      -3.25 + 0.46 * level + [0, 0.35, -0.35, 0][kind] - 0.055 * leverage;
+    const risk = Math.max(
+      0.1,
+      Math.round(1000 / (1 + Math.exp(-pressure))) / 10,
+    );
+    return { kind, level, deal, risk };
+  }
+  function vote(g, rows, kind, level, draw) {
+    if (!Number.isFinite(draw) || draw < 0 || draw >= 1)
+      throw Error("Invalid board draw");
+    const ask = proposal(g, settlement(g, rows), kind, level);
+    return {
+      ...g,
+      counter: kind,
+      vote: { ...ask, fired: draw < ask.risk / 100 },
+    };
   }
   function sign(g, rows, index) {
     const r = settlement(g, rows),
@@ -397,6 +446,8 @@ const Challenge = (() => {
     contract,
     award,
     settlement,
+    proposal,
+    vote,
     offers,
     sign,
     briefs,
