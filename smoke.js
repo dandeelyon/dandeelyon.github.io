@@ -13,13 +13,14 @@ const trials = study.trials,
       )
       .replace(/([a-z])([0-9])/g, "$1 $2")
       .replace(/([a-z])([A-Z])/g, "$1 $2")
-      .replace(/g\/h L$/, "g/hL").replace(/m L\/L$/, "mL/L");
+      .replace(/g\/h L$/, "g/hL")
+      .replace(/m L\/L$/, "mL/L");
 $("body").innerHTML =
   '<div class="tools">' +
   sel("wine", "Trial", Object.entries(wines), "PinotNoir") +
   sel("treatment", "Show treatments", []) +
   sel("focus", "Profile against control", []) +
-  '</div><div class="metrics" id="stats"></div><div class="split"><div><div class="panel night"><small id="basis"></small><h2>Treatment variation and uncertainty</h2><div class="legend" id="key"></div><canvas class="plot" id="scene" tabindex="0" aria-label="Three-dimensional PCA. Rotate with arrow keys. Select a treatment using the profile menu."></canvas><div id="readout"></div><div class="tabs">' +
+  '</div><div class="metrics" id="stats"></div><div class="split"><div><div class="panel night"><small id="basis"></small><h2>Treatment variation and uncertainty</h2><div class="legend" id="key"></div><div class="tools"><label>3D surface<select id="renderMode"><option>Combined</option><option>Shaded</option><option>Wireframe</option></select></label><label>Surface opacity <output id="alphaLabel">38%</output><input id="opacity" type="range" min="0" max="100" value="38"></label></div><div style="font-size:13px">Solid boundaries show dispersion. Dashed boundaries show mean uncertainty. Shading helps separate groups. Rotate to inspect overlap in depth.</div><canvas class="plot" id="scene" tabindex="0" aria-label="Three-dimensional PCA. Rotate with arrow keys. Select a treatment using the profile menu."></canvas><div id="readout"></div><div class="tabs">' +
   btn("−", "cam.zoom(.82)") +
   btn("+", "cam.zoom(1.22)") +
   btn("Reset camera", "cam.reset()") +
@@ -265,6 +266,60 @@ function ring(ctx, project, shape, unit, color, dim, fill = false) {
   ctx.stroke();
   ctx.restore();
 }
+// Orthographic projection of the same Cholesky ellipsoid used by ring().
+// The projected unit ball has shape A Aᵀ, where A is the two screen rows
+// of the projected factor. Fill its exact silhouette once to avoid mesh seams.
+function surface(ctx, Q, o) {
+  const c = Q(o.center),
+    cols = [0, 1, 2].map((i) =>
+      Q(
+        mapped(
+          o.center,
+          o.L,
+          [0, 1, 2].map((j) => +(i === j)),
+        ),
+      ).map((x, j) => x - c[j]),
+    );
+  const dot = (i, j) => cols.reduce((s, v) => s + v[i] * v[j], 0);
+  const a = Math.sqrt(dot(0, 0)),
+    b = dot(0, 1) / a,
+    d = Math.sqrt(Math.max(0, dot(1, 1) - b * b));
+  if (!(a * d > 0)) return;
+  const color = shade(o.g),
+    mean = o.kind !== "Spread";
+  ctx.save();
+  ctx.translate(c[0], c[1]);
+  ctx.transform(a, b, 0, d, 0, 0);
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, 2 * Math.PI);
+  const light = ctx.createRadialGradient(-0.34, -0.38, 0.02, 0, 0, 1);
+  light.addColorStop(0, "#ffffff");
+  light.addColorStop(0.32, color);
+  light.addColorStop(0.78, color + "a8");
+  light.addColorStop(1, color + "ee");
+  ctx.globalAlpha =
+    (N("opacity") / 100) * (o.g === focus ? 1 : 0.78) * (mean ? 1 : 0.83);
+  ctx.fillStyle = light;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = o.g === focus ? 2 : 1.25;
+  if (mean) ctx.setLineDash([6, 4]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+$("opacity").oninput = () => {
+  $("alphaLabel").textContent = v("opacity") + "%";
+  draw();
+};
+$("renderMode").onchange = (e) => {
+  e.stopPropagation();
+  $("opacity").disabled = v("renderMode") === "Wireframe";
+  draw();
+};
+$("opacity").onchange = (e) => e.stopPropagation();
 function draw() {
   if (!focus) return;
   let { g: ctx, w, h, line, dot, label } = canvas("scene"),
@@ -313,36 +368,44 @@ function draw() {
       study.names.map((s, i) => i + 1 + " " + s).join(" / ");
     return;
   }
-  for (let o of s.out) {
-    for (let j = 0; j < 8; j++) {
-      let a = (j * Math.PI) / 8;
-      ring(
-        ctx,
-        Q,
-        o,
-        (t) => [
-          Math.cos(t) * Math.cos(a),
-          Math.cos(t) * Math.sin(a),
-          Math.sin(t),
-        ],
-        shade(o.g),
-        3,
-      );
+  const mode = v("renderMode");
+  if (mode !== "Wireframe")
+    for (const o of [...s.out].sort((a, b) => Q(a.center)[2] - Q(b.center)[2]))
+      surface(ctx, Q, o);
+  if (mode !== "Shaded")
+    for (let o of s.out) {
+      ctx.save();
+      if (mode === "Combined") ctx.globalAlpha = 0.44;
+      for (let j = 0; j < 8; j++) {
+        let a = (j * Math.PI) / 8;
+        ring(
+          ctx,
+          Q,
+          o,
+          (t) => [
+            Math.cos(t) * Math.cos(a),
+            Math.cos(t) * Math.sin(a),
+            Math.sin(t),
+          ],
+          shade(o.g),
+          3,
+        );
+      }
+      for (let z of [-0.8, -0.5, 0, 0.5, 0.8])
+        ring(
+          ctx,
+          Q,
+          o,
+          (t) => [
+            Math.sqrt(1 - z * z) * Math.cos(t),
+            Math.sqrt(1 - z * z) * Math.sin(t),
+            z,
+          ],
+          shade(o.g),
+          3,
+        );
+      ctx.restore();
     }
-    for (let z of [-0.8, -0.5, 0, 0.5, 0.8])
-      ring(
-        ctx,
-        Q,
-        o,
-        (t) => [
-          Math.sqrt(1 - z * z) * Math.cos(t),
-          Math.sqrt(1 - z * z) * Math.sin(t),
-          z,
-        ],
-        shade(o.g),
-        3,
-      );
-  }
   if (paired()) {
     dot(O, 4, "white");
     label([O[0], O[1] + 18], "Zero");

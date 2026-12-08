@@ -27,7 +27,7 @@ const projects=[
   "id": "04",
   "title": "Microbial ecology and community assembly",
   "group": "Foundation",
-  "copy": "With J. A. Drake, I explored community assembly using GC-MS and principal components. We presented the work at ASEV in 2012.",
+  "copy": "At the University of Tennessee, Knoxville, James A. Drake and I studied yeast community assembly. We used gas chromatography–mass spectrometry and principal component analysis and presented the work at ASEV in 2012.",
   "demo": null,
   "links": [
    "https://www.asev.org/wp-content/uploads/2024/09/2012technicalabstracts_0.pdf#page=60"
@@ -37,7 +37,7 @@ const projects=[
   "id": "05",
   "title": "Mathematical modeling of complex systems",
   "group": "Foundation",
-  "copy": "Geometric approaches to complex systems informed my later work on projection and least-squares models.",
+  "copy": "Working with Kevin R. Vixie and his group at Washington State University helped shape how I think about mathematical models. In my graduate work I used geometry to study what a sensory experiment could resolve.",
   "demo": null,
   "links": []
  },
@@ -53,7 +53,7 @@ const projects=[
   "id": "07",
   "title": "Artificial neural networks and chemometrics",
   "group": "Foundation",
-  "copy": "I studied neural networks and chemometrics as approaches to interpreting multivariate measurements.",
+  "copy": "I first used artificial neural networks (ANNs) at the University of Tennessee, Knoxville. Conversations with James A. Drake about hyperplanes helped shape the way I think about patterns in multivariate measurements.",
   "demo": null,
   "links": []
  },
@@ -61,7 +61,7 @@ const projects=[
   "id": "08",
   "title": "Early scientific collaboration",
   "group": "Foundation",
-  "copy": "Early research collaborations included a joint conference abstract and poster on community assembly.",
+  "copy": "My early research collaborations included a joint conference abstract and poster with James A. Drake on yeast community assembly.",
   "demo": null,
   "links": []
  },
@@ -69,7 +69,7 @@ const projects=[
   "id": "09",
   "title": "Predictive machine learning and human perception",
   "group": "Flagship",
-  "copy": "My Washington State thesis compared polynomial fits and support vector regression across 12 assessors and 20 attributes. Fit varied by assessor. A new comparison on held-out formulations would be needed to rank predictive performance.",
+  "copy": "My Washington State thesis compared polynomial fits and support vector regression across 12 assessors and 20 attributes. Kevin R. Vixie served on my committee with Barbara Rasco and chair Carolyn F. Ross. The modern workbench extends the investigation to held-out formulations.",
   "demo": null,
   "links": [
    "https://hdl.handle.net/2376/101297"

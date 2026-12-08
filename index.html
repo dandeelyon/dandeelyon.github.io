@@ -7,12 +7,18 @@
       Daniel Archer Dycus · Technology, operations and applied science
     </title>
     <link rel="stylesheet" href="style.css" />
-    <script defer src="data.js"></script>
+    <script defer src="data.js?edition=research"></script>
     <script defer src="guide.js"></script>
     <script defer src="catalog.js"></script>
     <script defer src="reel.js"></script>
-    <script defer src="app.js"></script>
-  <link rel="preload" as="image" href="decision-view.jpg"></head>
+    <script defer src="records.js"></script><script defer src="app.js?edition=research"></script>
+  <link rel="preload" as="image" href="decision-view.jpg"><style>
+        #influences{padding-bottom:16px}
+        .mentors{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,70px);margin-top:30px}
+        .mentors h3{font-size:1.6rem;margin:10px 0 16px}
+        .mentors a{margin-top:auto;align-self:start}
+        @media(max-width:740px){.mentors{grid-template-columns:1fr}}
+      </style></head>
   <body>
     <header>
       <nav>
@@ -20,6 +26,7 @@
         <div>
           <a href="#matrix">Capabilities</a
           ><a href="#lab">Interactive Laboratory</a
+          ><a href="#influences">Research influences</a
           ><a href="#credentials">Credentials</a
           ><a href="#publications">Publications</a
           ><a href="portfolio.pdf">Selected Works</a
@@ -60,6 +67,26 @@
           <div id="exhibit"></div>
         </section>
       </div>
+      <section id="influences" aria-labelledby="influence-title">
+        <small>Research influences</small>
+        <h2 id="influence-title">How I learned to think about models</h2>
+        <div class="mentors">
+          <article>
+            <small>University of Tennessee, Knoxville</small>
+            <h3>James A. Drake</h3>
+            <p>One of Jim Drake’s questions still shapes how I think. If the same species arrive in a different order, will the same community emerge? It taught me to look for the history behind a pattern.</p>
+            <p>Jim and I studied yeast community assembly. Around that time I was beginning to use artificial neural networks. I still remember our conversations about hyperplanes, the geometry behind a boundary between groups.</p>
+            <a href="project.html?id=04">Our community assembly research →</a>
+          </article>
+          <article>
+            <small>Washington State University</small>
+            <h3>Kevin R. Vixie</h3>
+            <p>Working with Kevin Vixie and his group changed how I approached mathematics. Some of my strongest memories are of late nights programming with Yunfeng Hu and Joshua Kaminsky. Kevin served on my thesis committee, and his team’s encouragement stayed with me.</p>
+            <p>In my sensory research, geometry gave me a way to ask which directions in the data an experiment could actually distinguish. That question is still at the center of my workbench.</p>
+            <a href="project.html?id=05">From geometric analysis to prediction →</a>
+          </article>
+        </div>
+      </section>
       <section id="matrix">
         <small>Seven chapters · Nine flagship cases</small>
         <h2>Capability matrix</h2>
@@ -154,13 +181,13 @@
           </article>
         </div>
         <div id="edition">
-          <small>Selected Works</small><h3>Original studies and working applications</h3><p>Four illustrated laboratories, a career timeline, credentials, thesis figures and published Muscat research. Browse all 52 projects below.</p><a href="portfolio.pdf" download>Selected Works · PDF, 18 pages ↓</a
+          <small>Portfolio editions</small><p><a href="brief.pdf">Executive brief · 1 page</a>　<a href="portfolio.pdf">Selected Works · 18 pages</a>　<a href="#projects">Project encyclopedia · 52 records</a></p><p>The comprehensive master portfolio is available for individual review.</p><h3>Original studies and working applications</h3><p>Four illustrated laboratories, a career timeline, credentials, thesis figures and published Muscat research. Browse all 52 projects below.</p><a href="portfolio.pdf" download>Selected Works · PDF, 18 pages ↓</a
           >
         </div>
       </section>
       <section id="projects">
         <small
-          >52 records · Page references follow the full master edition</small
+          >Open a record for its dedicated page · Page references follow the full master edition</small
         >
         <h2>Project index</h2>
         <div class="filters">
