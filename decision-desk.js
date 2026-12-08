@@ -1018,6 +1018,182 @@
     );
     return [alerts.find((x) => x[0] !== current[0]), current];
   }
+  let trendOpen = false;
+  function monthlyBrief(v, m, t, monthPick, phase, links) {
+    const r = v.rows[t],
+      b = r.b,
+      prev = v.rows[t - 1],
+      cashChange = b.cash - r.begin.cash,
+      working = r.begin.ar - b.ar + r.begin.inv - b.inv + b.ap - r.begin.ap,
+      signed = (x) => (x > 0 ? "+" : "") + dollars(x),
+      due = (xs, month) =>
+        sum(
+          xs.filter((x) => x.due === month),
+          (x) => x.value,
+        ),
+      row = (label, value, key, strong = false) =>
+        !key
+          ? '<div class="figure"><span>' +
+            label +
+            "</span><b>" +
+            dollars(value) +
+            "</b></div>"
+          : '<button class="figure ' +
+            (strong ? "sumLine" : "") +
+            '" data-d="focusLine/' +
+            key +
+            '"><span>' +
+            label +
+            "</span><b>" +
+            dollars(value) +
+            "</b></button>",
+      headline = (label, value, sub) =>
+        "<small>" +
+        label +
+        '</small><strong class="headlineNumber ' +
+        (value < 0 ? "negative" : "") +
+        '">' +
+        dollars(value) +
+        "</strong><p>" +
+        sub +
+        "</p>",
+      direction = prev
+        ? signed(r.profit - prev.profit) + " versus " + date(t - 1)
+        : "First month of the vintage",
+      months = v.rows.slice(t + 1, t + 4),
+      low = months.length
+        ? months.reduce((a, x) => (a.b.cash < x.b.cash ? a : x))
+        : null,
+      ar = due(r.ar, t + 1),
+      ap = due(r.ap, t + 1),
+      margin = r.revenue ? pct(r.gross / r.revenue) : "—",
+      issue =
+        r.gross < r.exp.overhead
+          ? "Gross profit falls " +
+            dollars(r.exp.overhead - r.gross) +
+            " short of overhead alone."
+          : "After overhead, " +
+            dollars(r.gross - r.exp.overhead) +
+            " remains for other costs.",
+      wc = [
+        ["Receivables", r.begin.ar - b.ar],
+        ["Inventory", r.begin.inv - b.inv],
+        ["Payables", b.ap - r.begin.ap],
+      ].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    return (
+      '<section class="briefing"><div class="monthBar"><div><small>Monthly financial review · USD</small><h2>' +
+      date(t) +
+      " · " +
+      phase(t) +
+      '</h2></div><div class="stepMonth"><button aria-label="Previous month" data-d="monthStep/-1" ' +
+      (!t ? "disabled" : "") +
+      '>‹</button><label aria-label="Reporting month">' +
+      monthPick +
+      '</label><button aria-label="Next month" data-d="monthStep/1" ' +
+      (t === 23 ? "disabled" : "") +
+      ">›</button></div></div>" +
+      (t >= m
+        ? '<p class="forecastNote">Projected from committed policies and announced events. Pending decisions are excluded.</p>'
+        : "") +
+      '<div class="phoneSummary"><span>Net earnings<b>' +
+      dollars(r.profit) +
+      "</b></span><span>Cash change<b>" +
+      dollars(cashChange) +
+      "</b></span><span>Closing cash<b>" +
+      dollars(b.cash) +
+      '</b></span></div><div class="threeBooks"><section>' +
+      headline("Net earnings", r.profit, direction) +
+      row("Sales", r.revenue, "0:0") +
+      row("Cost of sales", -r.cogs, "0:1") +
+      row("Gross profit · " + margin, r.gross, "0:2", true) +
+      row("Overhead", -r.exp.overhead, "0:3") +
+      row(
+        "Other costs incl. interest",
+        r.profit - r.gross + r.exp.overhead,
+        null,
+      ) +
+      '<p class="finding">' +
+      issue +
+      "</p>" +
+      button("Income statement", "openBook/0") +
+      "</section><section>" +
+      headline(
+        "Change in cash",
+        cashChange,
+        dollars(r.begin.cash) + " at the start of the month",
+      ) +
+      row("Net earnings", r.profit, "0:14") +
+      row("Add depreciation", r.exp.depreciation, null) +
+      row("Working capital effect", working, null) +
+      '<details class="capitalDetail"><summary>See the three cash effects</summary>' +
+      row("Receivables", r.begin.ar - b.ar, "2:1") +
+      row("Inventory", r.begin.inv - b.inv, null) +
+      row("Payables", b.ap - r.begin.ap, "2:7") +
+      "</details>" +
+      row("Operating cash", r.operating, "1:6", true) +
+      row("Capital purchases", -r.capex, "1:7") +
+      row("Financing", r.financing, "1:13") +
+      '<p class="finding">' +
+      (wc[1]
+        ? wc[0] +
+          (wc[1] > 0 ? " released " : " absorbed ") +
+          dollars(Math.abs(wc[1])) +
+          " of cash."
+        : "Working capital was unchanged.") +
+      "</p>" +
+      button("Cash flow statement", "openBook/1") +
+      "</section><section>" +
+      headline(
+        "Closing cash",
+        b.cash,
+        signed(b.cash - r.a.buffer * 100) + " versus the cash reserve target",
+      ) +
+      row("Receivables", b.ar, "2:1") +
+      row("Wine inventory at cost", b.inv, null) +
+      row("Supplier payables", b.ap, "2:7") +
+      row("Total debt", b.debt, null) +
+      row("Of which emergency debt", b.bridge, "2:10") +
+      '<p class="finding">Due in ' +
+      date(t + 1) +
+      " on existing invoices · collect " +
+      dollars(ar) +
+      " and pay " +
+      dollars(ap) +
+      ".</p>" +
+      button("Balance sheet", "openBook/2") +
+      "</section></div>" +
+      '<div class="lookAhead"><div><small>What to investigate</small>' +
+      links +
+      "</div><div><small>Cash outlook · month end</small>" +
+      (low
+        ? '<div class="cashNext"><div><span>Month</span><span>Operations</span><span>Closing cash</span></div>' +
+          months
+            .map(
+              (x) =>
+                '<button class="' +
+                (x === low ? "lowest" : "") +
+                '" data-d="visitMonth/' +
+                x.t +
+                '"><span>' +
+                date(x.t) +
+                "<small>" +
+                phase(x.t) +
+                "</small></span><span>" +
+                dollars(x.operating) +
+                "</span><b>" +
+                dollars(x.b.cash) +
+                "</b></button>",
+            )
+            .join("") +
+          "</div><p>Operating cash excludes investment and financing. The lowest closing balance is highlighted. " +
+          (months.some((x) => x.b.bridge > 0)
+            ? "Emergency borrowing is outstanding in this window."
+            : "") +
+          "</p>"
+        : "<p>End of the handover projection.</p>") +
+      "</div></div></section>"
+    );
+  }
   function financials(g, v, m, full) {
     const t = period < 0 ? Math.max(0, m - 1) : period,
       i = m
@@ -1036,8 +1212,8 @@
       alt = other ? other.slice(0, end).map(get) : [],
       lo = Math.min(0, ...vals, ...alt),
       hi = Math.max(1, ...vals, ...alt),
-      w = innerWidth < 650 ? 350 : full ? 530 : 650,
-      h = full ? 198 : innerWidth < 650 ? 270 : 300,
+      w = innerWidth < 650 ? 350 : full ? 760 : 650,
+      h = full ? (innerWidth < 650 ? 155 : 144) : innerWidth < 650 ? 270 : 300,
       l = 72,
       b = h - 39,
       right = w - 22,
@@ -1078,8 +1254,9 @@
       '" fill="#294655"/><text x="' +
       right +
       '" y="13" text-anchor="end">Forecast</text>';
-    for (let j = 0; j <= 4; j++) {
-      let a = lo + ((hi - lo) * j) / 4;
+    const ticks = full ? 2 : 4;
+    for (let j = 0; j <= ticks; j++) {
+      let a = lo + ((hi - lo) * j) / ticks;
       svg +=
         '<path d="M' +
         l +
@@ -1168,7 +1345,7 @@
         '" fill="transparent"/></g>';
     }
     const monthPick =
-      '<select id="inspectMonth">' +
+      '<select aria-label="Reporting month" id="inspectMonth">' +
       rs.map((_, j) => opt(j, date(j) + " · " + phase(j), j === t)).join("") +
       "</select>";
     const choices = quick.some(([key]) => key === seriesKey)
@@ -1264,15 +1441,15 @@
           .map((j) => button(statements[j][0], "statement/" + j, j === tab))
           .join("") +
         "</div>" +
-        '<div class="statementTools"><label>Month' +
-        monthPick +
-        '</label><label>Compare figures with<select id="columnMode">' +
+        '<div class="statementTools"><label>Compare ' +
+        date(t) +
+        ' with<select id="columnMode">' +
         opt("prior", "Previous month", !useReplay || !altRow) +
         (altRow ? opt("replay", "Gold replay", useReplay) : "") +
         "</select></label></div>" +
         '<p class="fine">USD · ' +
         phase(t) +
-        ". Select any line to chart it. Amber marks a figure worth investigating.</p>" +
+        ". Select a line to open its small trend chart. Amber marks a figure worth investigating.</p>" +
         '<div class="scroll"><table class="accounts"><thead><tr><th>Line item</th><th>' +
         date(t) +
         "</th><th>" +
@@ -1313,21 +1490,22 @@
           .join("") +
         "</tbody></table></div>" +
         (compare === altRow && altRow
-          ? "<p>Gold uses the decision replay selected on the chart.</p>"
+          ? "<p>Open Monthly trend to change the decision used for the gold comparison.</p>"
           : "") +
         button("Return to inbox", "panel/Inbox"),
       "books",
     );
     return (
-      '<div class="financeSplit"><div>' +
+      monthlyBrief(v, m, t, monthPick, phase, links) +
+      '<div class="bookShelf">' +
       statementsView +
-      '</div><div class="analysisSide"><section class="attention"><small>Where to look · ' +
-      periodTitle +
-      "</small>" +
-      links +
-      "</section>" +
+      '<aside><details id="trendDrawer" ' +
+      (trendOpen ? "open" : "") +
+      "><summary>Monthly trend · " +
+      metric.label +
+      "</summary>" +
       chart +
-      "</div></div>" +
+      "</details>" +
       card(
         "Follow the cash",
         "<p>Net earnings become operating cash after depreciation and changes in working capital. Compare this bridge with the balance sheet, then check investing and financing flows.</p>" +
@@ -1346,7 +1524,9 @@
             ],
           ) +
           "<p>Working capital lines show their cash effects. Assets equal liabilities plus equity. The engine checks both reconciliations each month.</p>",
-      )
+        "cashBridge",
+      ) +
+      "</aside></div>"
     );
   }
 
@@ -1728,15 +1908,17 @@
       '</div><div class="closeNotice" role="status">' +
       msg +
       "</div>" +
-      (m
-        ? healthStrip(v, m)
-        : '<div class="mandate"><strong>Win the board’s mandate</strong><p>' +
-          rules +
-          "</p>" +
-          button("Scoring rules", "panel/Scorecard") +
-          " " +
-          button("Change vintage", "panel/Strategies") +
-          "</div>") +
+      (panel === "Finance"
+        ? ""
+        : m
+          ? healthStrip(v, m)
+          : '<div class="mandate"><strong>Win the board’s mandate</strong><p>' +
+            rules +
+            "</p>" +
+            button("Scoring rules", "panel/Scorecard") +
+            " " +
+            button("Change vintage", "panel/Strategies") +
+            "</div>") +
       {
         Inbox: () => inbox(g, v, m),
         Finance: () => financials(g, v, m, true),
@@ -1756,6 +1938,8 @@
         false,
       );
     const id = e.target.id;
+    if ($("trendDrawer")) trendOpen = $("trendDrawer").open;
+    if (id === "columnMode" && e.target.value === "replay") trendOpen = true;
     if (id === "compareSave" || id === "columnMode") {
       if (id === "compareSave") compareSave = +e.target.value;
       else useReplay = e.target.value === "replay";
@@ -1799,6 +1983,7 @@
   document.addEventListener("click", (e) => {
     let el = e.target.closest("[data-d]");
     if (!el) return;
+    if ($("trendDrawer")) trendOpen = $("trendDrawer").open;
     let [a, k] = el.dataset.d.split("/"),
       g = db.game,
       m = g.history.length;
@@ -1860,9 +2045,33 @@
       return;
     }
     if (a === "backBooks") {
+      trendOpen = false;
+      $("trendDrawer").open = false;
       document.querySelector(".books").scrollIntoView();
       return;
     }
+    if (a === "monthStep" || a === "visitMonth") {
+      period =
+        a === "visitMonth"
+          ? +k
+          : Math.max(
+              0,
+              Math.min(
+                23,
+                (period < 0 ? Math.max(0, m - 1) : period) + Number(k),
+              ),
+            );
+      show();
+      document.querySelector(".monthBar").scrollIntoView({ block: "nearest" });
+      $("inspectMonth").focus({ preventScroll: true });
+      return;
+    }
+    if (a === "openBook") {
+      statementTab = +k;
+      seriesKey = defaultSeries(statementTab);
+    }
+    if (a === "panel" && k === "Finance") trendOpen = false;
+    if (a === "line") trendOpen = true;
     if (a === "focusLine") {
       seriesKey = k;
       statementTab = +k.split(":")[0];
@@ -1896,6 +2105,7 @@
       msg = "";
     }
     if (a === "advance" && g.draft && m < 18) {
+      trendOpen = false;
       selected = -1;
       period = m;
       traceMonth = m === 17 ? -2 : m;
@@ -1951,8 +2161,16 @@
     if (a === "advance" && db.game.history.length === 18) ceremony();
     if (a === "compare")
       document.querySelector(".compareRuns").scrollIntoView();
-    if (a === "focusLine")
-      document.querySelector(".accounts .plotted button")?.focus();
+    if (a === "focusLine" || a === "openBook") {
+      document.querySelector(".books").scrollIntoView({ block: "start" });
+      document
+        .querySelector(".accounts .plotted button")
+        ?.focus({ preventScroll: true });
+      if (a === "focusLine")
+        document
+          .querySelector(".accounts .plotted")
+          .scrollIntoView({ block: "nearest" });
+    }
     if (a === "statement")
       document
         .querySelector('[data-d="statement/' + k + '"]')
