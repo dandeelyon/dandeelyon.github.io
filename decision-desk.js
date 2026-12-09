@@ -70,7 +70,7 @@
       first: "Cellar priority",
       outsourcing: "Mobile slots",
       preventive: "Preventive service · $6,000 once",
-      gmBias: "GM demand adjustment %",
+      gmBias: "Bottling target adjustment %",
       repair: "Repair",
       hotel: "Accept hotel",
       line: "Expansion",
@@ -2058,7 +2058,7 @@
       g.carry,
       g.seed,
       C.cycle(g),
-      g.history.map((d) => [d.label, d.changes]),
+      g.history.map((d) => [d.label, d.changes, d.call, d.read]),
     ]);
     if (id !== learningKey) {
       memo = {};
@@ -2511,6 +2511,220 @@
       "<p>Only announced events are included. The stress test changes noncontract demand after scheduling. It does not reveal future events or change the game.</p>"
     );
   }
+  function advicePanel(g, v, d, next, s) {
+    const a = Coach.recommend(g, d),
+      m = g.history.length,
+      history = Coach.recordBook(g, v.rows).slice(-6);
+    const over = history.filter((x) => x.sales > x.actual).length,
+      miss = history.length
+        ? Math.round(sum(history, (x) => x.sales - x.actual) / history.length)
+        : 0;
+    const pitch =
+      s.sales - s.field >= 10
+        ? "“I want enough stock for the upside. If those inquiries convert, we’ll need it.”"
+        : s.sales > 0
+          ? "“I see room to grow orders. I’d like the cellar ready.”"
+          : "“My pipeline looks softer. I’m reluctant to promise more.”";
+    const move = a.packed - a.house.packed;
+    return (
+      '<div class="pitchNote"><b>Sales director</b> ' +
+      pitch +
+      "<p>" +
+      (history.length
+        ? "Sales overshot demand in " +
+          over +
+          " of the last " +
+          history.length +
+          " settled calls. On average, the forecast was " +
+          (miss
+            ? n(Math.abs(miss)) + " bottles " + (miss > 0 ? "high" : "low")
+            : "on target") +
+          "."
+        : "No track record yet. Inquiries can fall through.") +
+      "</p></div>" +
+      '<div class="teamAdvice"><small>Operations recommendation</small><h3>' +
+      (move > 0
+        ? "Bottle an extra " + n(move) + " bottles"
+        : move < 0
+          ? "Bottle " + n(-move) + " fewer than the house plan"
+          : "" +
+            (a.k
+              ? "Similar volume. Check the wine mix."
+              : "Keep the house schedule") +
+            "") +
+      "</h3><p>We expect " +
+      n(Coach.estimate(next, a.center)) +
+      " requests next month. With stock and line limits, we would bottle <b>" +
+      n(a.packed) +
+      "</b> now.</p>" +
+      "<p>" +
+      (a.upLost < a.house.upLost
+        ? "In the high-demand test, we can fill orders for " +
+          n(a.house.upLost - a.upLost) +
+          " more bottles. Check what happens to cash if orders fall short."
+        : a.upLost > a.house.upLost
+          ? "The tradeoff is " +
+            n(a.upLost - a.house.upLost) +
+            " more missed bottles in our high-demand test. Is that risk worth taking?"
+          : move < 0
+            ? "The smaller run commits less to bottling without increasing missed orders in our high-demand test. An unexpected order could still catch us short."
+            : move > 0
+              ? "Earlier bottling can shift work away from a busy month. Check the cost of holding stock if demand disappoints."
+              : "The tested plans offer little reason to change total volume. New orders or a disruption could change that.") +
+      "</p>" +
+      "<details><summary>What the team may be missing</summary><p>Operations blends the house, Sales and field estimates, allowing for recent forecast errors. It tests eight adjustments to automatic bottling across three demand paths over four months. The central path counts twice.</p><p>The team values earnings, subtracts $3 per missed bottle and allows 2.5% of peak emergency borrowing for risk. These are planning preferences only. Your board may care more about service, cash or the next harvest. Future announcements are unknown.</p></details></div>"
+    );
+  }
+  function longerView(g, v, i, end, headline = false) {
+    const rows = cached(g, "trade" + i + "-" + end, () =>
+      Coach.tradeoffs(g, v.rows, i, end),
+    );
+    const cards = rows
+      .map((x) => {
+        let title = "",
+          priority = 0;
+        if (x.months > 2 && x.early > 0 && x.profit < 0) {
+          title = "You led after two months. The alternative pulled ahead.";
+          priority = 6;
+        } else if (x.months > 2 && x.early < 0 && x.profit > 0) {
+          title = "You trailed after two months, then pulled ahead.";
+          priority = 6;
+        } else if (
+          x.kind === "sales" &&
+          x.profit > 0 &&
+          g.history[i].read.sales > v.rows[i + 1].demand &&
+          x.packed < 0
+        ) {
+          title = "Sales overshot. Restraint paid.";
+          priority = 4;
+        } else if (x.kind === "sales" && x.profit < 0 && x.sold < 0) {
+          title = "Matching Sales would have filled more orders";
+          priority = 4;
+        } else if (x.kind === "pitch" && x.profit < 0 && x.stock > 0) {
+          title = "More cash in finished stock, lower earnings";
+          priority = 4;
+        } else if (x.kind === "pitch" && x.profit > 0) {
+          title = "Backing Sales earned more";
+          priority = 3;
+        } else if (x.kind === "lean" && x.profit < 0 && x.sold < 0) {
+          title = "Lean stock cost you sales";
+          priority = 5;
+        } else if (x.kind === "stock" && x.profit > 0 && x.sold > 0) {
+          title = "Extra inventory protected profitable orders";
+          priority = 4;
+        } else if (x.kind === "volume" && x.sold < 0 && x.profit > 0) {
+          title = "You gave up volume and kept more profit";
+          priority = 5;
+        } else if (x.kind === "volume" && x.sold < 0 && x.profit < 0) {
+          title = "The extra orders would have justified the discount";
+          priority = 4;
+        } else if (x.kind === "discount" && x.sold > 0 && x.profit < 0) {
+          title = "More bottles, less profit";
+          priority = 5;
+        } else if (x.kind === "price" && x.profit < 0 && x.sold < 0) {
+          title = "Holding out for price cost more than it earned";
+          priority = 5;
+        } else if (x.kind === "cut" && x.profit < 0) {
+          title = "The marketing cut cost more than it saved";
+          priority = 4;
+        } else if (x.profit > 0 && x.stock < 0) {
+          title = "Less stock, stronger earnings";
+          priority = 2;
+        } else if (x.profit < 0 && x.stock > 0) {
+          title = "More stock, weaker earnings";
+          priority = 2;
+        } else
+          title =
+            x.profit > 0
+              ? "Your approach earned more"
+              : x.profit < 0
+                ? "The alternative earned more"
+                : "No earnings difference";
+        return { ...x, title, priority };
+      })
+      .sort(
+        (a, b) =>
+          b.priority - a.priority || Math.abs(b.profit) - Math.abs(a.profit),
+      );
+    if (!cards.length) return "";
+    if (headline)
+      return date(i) + " · " + cards[0].title + " · Revisit decisions";
+    const card = (x) =>
+      "<h3>" +
+      x.title +
+      "</h3><p>Compared with " +
+      x.label +
+      ", your " +
+      date(i) +
+      " plan changed shipments by " +
+      signed(x.sold, n) +
+      " bottles and earnings by <b>" +
+      signed(x.profit) +
+      "</b> through " +
+      date(end - 1) +
+      ".</p>" +
+      (x.months > 2
+        ? "<p>First two closes · " +
+          signed(x.early) +
+          " earnings. Subsequent earnings · " +
+          signed(x.profit - x.early) +
+          ".</p>"
+        : "") +
+      "<p>Net sales " +
+      signed(x.sales) +
+      " · gross profit " +
+      signed(x.gross) +
+      " · ending cash " +
+      signed(x.cash) +
+      " · finished stock at cost " +
+      signed(x.stock) +
+      ".</p>";
+    return (
+      '<section class="longView"><small>Hindsight · ' +
+      date(i) +
+      " through " +
+      date(end - 1) +
+      "</small>" +
+      card(cards[0]) +
+      "<details><summary>Inspect the alternatives</summary>" +
+      cards.slice(1).map(card).join("") +
+      "<p>Each replay changes one policy or bottling assumption. Later explicit instructions and external draws stay fixed. Inherited settings and eligibility can change. All differences are your result minus the alternative. These comparisons overlap. The headline highlights reversals and tradeoffs, then earnings impact.</p>" +
+      button("Replay from " + date(i), "retryLearn/" + i) +
+      "</details></section>"
+    );
+  }
+
+  function revisit(g, v) {
+    const m = g.history.length;
+    if (m < 2) return "";
+    const j = Math.max(0, m - 5);
+    return (
+      '<details class="pastCalls"><summary>' +
+      longerView(g, v, j, m, true) +
+      "</summary><label>Compare through " +
+      date(m - 1) +
+      "<select data-history-month>" +
+      g.history
+        .slice(0, -1)
+        .map((d, i) => opt(i, date(i) + " · " + esc(d.label), i === j))
+        .join("") +
+      '</select></label><div aria-live="polite">' +
+      longerView(g, v, j, m) +
+      "</div></details>"
+    );
+  }
+  document.addEventListener("change", (e) => {
+    if (!e.target.matches("[data-history-month]")) return;
+    const g = db.game;
+    e.target.closest("details").querySelector("summary").textContent =
+      longerView(g, model(g), +e.target.value, g.history.length, true);
+    e.target.parentElement.nextElementSibling.innerHTML = longerView(
+      g,
+      model(g),
+      +e.target.value,
+      g.history.length,
+    );
+  });
   function callPanel(g, v, m) {
     const d = g.draft,
       p = Coach.forecast(g, d),
@@ -2522,7 +2736,7 @@
     const control = desk
       ? "<small>General manager’s call · " +
         date(m + 1) +
-        '</small><h3>How many bottles will customers order?</h3><p>Sales has a forecast. The field team has a separate estimate from buyers. Both can miss. Your call changes today’s automatic bottling for next month.</p><div class="reads">' +
+        '</small><h3>How much should we bottle?</h3><p>Compare next month’s order estimates. Your call adjusts automatic bottling today. Safety cover stays separate.</p><div class="reads">' +
         [
           ["House plan", 0],
           ["Sales desk", s.sales],
@@ -2541,11 +2755,18 @@
           .join("") +
         "</div>" +
         track(g, v) +
-        '<label>My bottling assumption<select id="gmCall">' +
+        advicePanel(g, v, d, next, s) +
+        '<label>My bottling decision<select id="gmCall">' +
         [
           ["", "Keep the house plan"],
-          ["sales", "Back Sales · " + shift(s.sales)],
-          ["field", "Back the field team · " + shift(s.field)],
+          [
+            "team",
+            "Follow Operations · " +
+              n(Coach.recommend(g, d).packed) +
+              " bottles",
+          ],
+          ["sales", "Match Sales · " + shift(s.sales)],
+          ["field", "Match field estimate · " + shift(s.field)],
           ...[-25, -15, -5, 5, 15, 25].map((x) => [
             String(x),
             "My call · " + shift(x),
@@ -2555,7 +2776,14 @@
           .join("") +
         "</select></label>" +
         "<p><b>" +
-        n(Coach.estimate(next, Coach.bias(g, m, d.call))) +
+        n(
+          Coach.estimate(
+            next,
+            d.call === "team"
+              ? Coach.recommend(g, d).center
+              : Coach.bias(g, m, d.call),
+          ),
+        ) +
         " bottles expected.</b> " +
         n(p.packed) +
         " scheduled now, " +
@@ -2594,27 +2822,27 @@
     const d = g.history[i - 1],
       x = d.read,
       r = cached(g, "judgment" + i, () => Coach.compare(g, v.rows, i - 1)),
-      other = r.vsSales ? "backing Sales" : "keeping the house forecast";
+      other = {
+        sales: "matching Sales",
+        team: "following Operations",
+        house: "keeping the house schedule",
+      }[r.benchmark];
     const yours = Math.abs(x.mine - r.actual),
       theirs = Math.abs(x.sales - r.actual);
-    const verdict = !r.vsSales
-      ? "You backed Sales."
-      : yours < theirs
-        ? "Your estimate was closer than Sales."
-        : yours > theirs
-          ? "Sales was closer this time."
-          : "You and Sales missed by the same amount.";
+    const verdict =
+      d.call === "sales"
+        ? "You backed Sales."
+        : yours < theirs
+          ? "Your estimate was closer than Sales."
+          : yours > theirs
+            ? "Sales was closer this time."
+            : "You and Sales missed by the same amount.";
     return (
       '<section class="callResult"><small>Your ' +
       date(i - 1) +
       " call just settled</small><h3>" +
       verdict +
       "</h3>" +
-      (r.vsSales && yours > theirs && r.profit > 0
-        ? "<p><b>Your plan still earned more.</b> A closer demand estimate can leave more cash tied up in stock or cost more to fulfill.</p>"
-        : r.vsSales && yours < theirs && r.profit < 0
-          ? "<p><b>Sales still had the more profitable plan.</b> Check the cost of extra bottling and the margin on shipments.</p>"
-          : "") +
       "<p>You planned for <b>" +
       n(x.mine) +
       "</b> bottles. Sales expected " +
@@ -2718,6 +2946,7 @@
       change = r.profit - pre.profit;
     return (
       callResult(g, v, i) +
+      revisit(g, v) +
       "<small>Close review · " +
       date(i) +
       "</small><h3>" +
@@ -2966,14 +3195,16 @@
         const r = Coach.compare(g, v.rows, i);
         return [
           date(i),
-          call === "sales"
-            ? "Sales"
-            : call === "field"
-              ? "Field"
-              : call
-                ? shift(+call)
-                : "House",
-          r.vsSales ? "Sales" : "House",
+          call === "team"
+            ? "Operations"
+            : call === "sales"
+              ? "Sales"
+              : call === "field"
+                ? "Field"
+                : call
+                  ? shift(+call)
+                  : "House",
+          { sales: "Sales", team: "Operations", house: "House" }[r.benchmark],
           signed(r.profit),
           signed(r.sold, n),
           signed(r.cash),
@@ -2982,6 +3213,7 @@
     );
     return (
       "<h3>When did your judgment pay off?</h3>" +
+      revisit(g, v) +
       track(g, v) +
       "<details><summary>Compare the financial effects of each call</summary><p>Each row compares your plan with the alternative over the decision month and the following close. The windows overlap, so the differences cannot be added.</p>" +
       table(

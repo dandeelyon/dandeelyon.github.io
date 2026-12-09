@@ -1747,3 +1747,13 @@ input:invalid {
 .gmCall .scroll,.lcNote .scroll{max-width:100%;overflow:auto}
 #lcHistory,.gmCall,.seasonGrid>div{min-width:0}
 @media(max-width:520px){.coachHint,.gmCall,.callResult{padding:11px}.gmCall .reads{gap:4px;font-size:12px}.reads>div{padding:9px 5px}.reads strong{font-size:1.15rem}}
+.pitchNote,.teamAdvice,.pastCalls,.longView{margin:14px 0;padding:14px 16px;border-radius:8px;color:#172b38;background:#f7f8fa;overflow-wrap:anywhere}
+.pitchNote{border-left:4px solid #b29b78}
+.teamAdvice,.longView{background:#e4f1ef;border-left:4px solid #315d62}
+.pastCalls{border:1px solid #9cbaba;background:white}
+.pastCalls summary,.teamAdvice summary{cursor:pointer;color:#215457;font-weight:650}
+.pastCalls label{display:block;margin-top:14px;min-width:0}
+.pastCalls select{width:100%;max-width:100%;min-width:0;text-overflow:ellipsis}
+.longView h3,.teamAdvice h3{margin:8px 0;color:#172b38}
+.longView details h3{border-top:1px solid #a9b5b4;padding-top:14px}
+.teamAdvice p,.pitchNote p,.longView p{line-height:1.45;color:#253e49}
