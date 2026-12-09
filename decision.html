@@ -3,27 +3,27 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Synthetic Cellars · Executive Decision Lab · Daniel Dycus</title>
-    <link rel="stylesheet" href="decision.css?balance=1" />
-    <script defer src="decision-engine.js?balance=1"></script>
-    <script defer src="decision-costs.js?balance=1"></script>
-    <script defer src="decision.js?balance=1"></script>
-    <script defer src="decision-vintage.js?balance=1"></script>
-    <script defer src="decision-challenge.js?balance=1"></script>
-    <script defer src="decision-risk.js?balance=1"></script>
-    <script defer src="decision-ranks.js?balance=1"></script>
-    <script defer src="decision-learning.js?balance=1"></script>
-    <script defer src="decision-coach.js?balance=1"></script>
-    <script defer src="decision-desk.js?balance=1"></script>
+    <title>Synthetic Cellars · OenoBI Executive Decision Lab · Daniel Dycus</title>
+    <link rel="stylesheet" href="decision.css?case=1" />
+    <script defer src="decision-engine.js?case=1"></script>
+    <script defer src="decision-costs.js?case=1"></script>
+    <script defer src="decision.js?case=1"></script>
+    <script defer src="decision-vintage.js?case=1"></script>
+    <script defer src="decision-challenge.js?case=1"></script>
+    <script defer src="decision-risk.js?case=1"></script>
+    <script defer src="decision-ranks.js?case=1"></script>
+    <script defer src="decision-learning.js?case=1"></script>
+    <script defer src="decision-coach.js?case=1"></script>
+    <script defer src="decision-desk.js?case=1"></script>
     <link rel="stylesheet" href="lab-guide.css" />
-    <script defer src="lab-guide.js?edition=editorial"></script>
+    <script defer src="lab-guide.js?edition=case"></script>
   </head>
   <body data-lab="decision">
     <header>
       <div class="wrap bar">
         <a href="index.html#lab">← Daniel Archer Dycus</a>
         <div>
-          <a href="enterprise.html">Original dashboard</a>　<a
+          <a href="enterprise.html">Dashboard simulation</a>　<a
             href="https://github.com/dandeelyon/OenoBI"
             >OenoBI source ↗</a
           >
@@ -38,7 +38,15 @@
         </div>
         <div class="tag">Fictional winery　·　USD</div>
       </div>
-      <p id="pitch">You have 18 months to run a winery. Make the calls, close the books and face the board. How long can you keep the job?</p>
+      <p class="origin">I developed <a href="project.html?id=45">OenoBI</a> for my MBA capstone to connect winery sales, inventory and finance. Synthetic Cellars turns that work into a playable management case with fictional data.</p>
+      <p id="pitch"><strong>You have 18 months to earn a second contract.</strong> Sales wants more wine. Bottling ties up cash. What will you tell the board?</p>
+      <div id="caseTools">
+        <details class="seminar"><summary>Try it in an MBA class</summary>
+          <p><strong>One winery, two strategies.</strong> Work in pairs. After the first two closes, pick a decision you disagree on. Each manager predicts the effect on earnings, cash and unfilled orders.</p>
+          <p>Save the first run in Strategies. Use Play again to replay from the disputed month. Change one decision, keep later choices as similar as possible and compare both runs at the same close.</p>
+          <p><strong>Defend your decision.</strong> Use Finance and COGS to explain the difference. Would you make the same call with only the information you had at the time?</p>
+        </details>
+      </div>
       <div id="modes" class="row">
         <button data-d="challenge" class="primary">Play the Game</button
         ><button data-d="planner">Open Laboratory</button

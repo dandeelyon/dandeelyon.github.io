@@ -558,29 +558,13 @@
     $(id).focus({ preventScroll: true });
     window.scrollBy(0, $(id).getBoundingClientRect().top - old);
   }
-  function kickoff() {
-    return (
-      '<div class="codeEntry"><label>Play a shared starting vintage<input id="vintageCode" placeholder="SC1-123456" maxlength="10" autocomplete="off"></label>' +
-      button("Play this code", "enterCode") +
-      '<p id="codeError" role="status">A code recreates the first contract. Later conditions also depend on your decisions.</p></div>'
-    );
-  }
   function worldPanel(g, v) {
     const r = v.p.relationships,
       m = g.history.length;
     return (
-      '<div class="worldBar"><b>Vintage · ' +
-      V.code(g) +
-      "</b>" +
-      '<a href="#vintage-' +
-      V.code(g) +
-      '" title="Copy this link to invite a friend">Shared vintage link</a>' +
-      button("New vintage or enter code", "restart") +
-      '</div><details class="worldNotes"><summary>Winery history and outlook · ' +
+      '<details class="worldNotes"><summary>Winery history and outlook · ' +
       (m === 18 ? V.climate(g)[0] : "what management knows") +
-      "</summary><p>Share " +
-      V.code(g) +
-      " to start friends with the same external draws. Decisions affect eligibility, operating risks and the business inherited at renewal. Replay keeps those draws fixed. New careers get a different code.</p><p>Relationship indicators run from 0 to 100. Strong service builds buyer trust and hotel opportunities. Deep discounts can erode the brand. Delaying supplier payments can raise June quotes. More equipment wear increases outage risk.</p><p><b>Buyer trust " +
+      "</summary><p>Decisions affect eligibility, operating risks and the business inherited at renewal. Replay keeps the same outside conditions. Start a new career for a different market.</p><p>Relationship indicators run from 0 to 100. Strong service builds buyer trust and hotel opportunities. Deep discounts can erode the brand. Delaying supplier payments can raise June quotes. More equipment wear increases outage risk.</p><p><b>Buyer trust " +
       Math.round(r.trust) +
       " · Brand " +
       Math.round(r.brand) +
@@ -608,7 +592,6 @@
       button("Start a new career", "shuffle", true) +
       button("Restart this vintage", "same") +
       "<p>Replay this contract from January with the same conditions and pay. Earlier contracts stay on your record.</p>" +
-      kickoff() +
       (m
         ? '<label>Or return to a closed month<select id="restartMonth">' +
           dateOptions(0, m, m - 1) +
@@ -754,8 +737,9 @@
     statementTab = 1,
     seriesKey = "1:closing",
     traceMonth = -1;
-  const seasonName = (g) =>
-    V.code(g) + (C.cycle(g) > 1 ? " · Contract " + C.cycle(g) : "");
+  const seasonName = (g) => "Contract " + C.cycle(g);
+  // Keep original save names intact in storage.
+  const displaySave = z => esc(z.name.replace(/SC1-\d{6}(?: · Contract \d+)?(?: · )?/gi,"").replace(/ · $/,"") || "Saved strategy");
   const statusNames = ["Stable", "Watch", "Under pressure"];
   const rules = (g) =>
     "Finish 18 months with positive total earnings, at least 90% of requested bottles shipped and a board score of " +
@@ -949,8 +933,6 @@
       (medal ? trophy : "") +
       "<small>Contract " +
       r.term +
-      " · " +
-      V.code(g) +
       " · " +
       (medal ? r.tier : "No medal") +
       (dialog ? '</small><h2 id="awardTitle">' : "</small><h2>") +
@@ -3526,7 +3508,7 @@
       "#" +
       (i + 1) +
       " · " +
-      esc(z.name) +
+      displaySave(z) +
       " · " +
       seasonName(z.game) +
       " · " +
@@ -3650,7 +3632,7 @@
                 .map(
                   ([z, i]) =>
                     '<div class="saveRow"><div><b>' +
-                    esc(z.name) +
+                    displaySave(z) +
                     "</b><br>" +
                     seasonName(z.game) +
                     " · " +
@@ -3939,17 +3921,6 @@
       $("finalOrders").scrollIntoView({ block: "center" });
       return;
     }
-    let chosenSeed;
-    if (a === "enterCode") {
-      chosenSeed = V.parse($("vintageCode").value);
-      if (!chosenSeed) {
-        $("codeError").textContent =
-          "Enter SC1 followed by a dash and six digits, starting with 1–9.";
-        return;
-      }
-      a = "shuffle";
-      inspect = -1;
-    }
     if (a === "restart") {
       playAgain();
       return;
@@ -4001,7 +3972,7 @@
     if (a === "sign") {
       if (m !== 18) return;
       const next = C.sign(g, model(g).rows, +k);
-      save("Contract " + C.cycle(g) + " completed · " + seasonName(g));
+      save("Completed contract");
       db.game = next;
       panel = "Inbox";
       mode = "challenge";
@@ -4121,14 +4092,14 @@
     }
     if (["resume", "replay", "shuffle", "same"].includes(a)) {
       save(
-        seasonName(g) + " · " + m + " closed · save " + (db.saves.length + 1),
+        "Checkpoint " + (db.saves.length + 1),
       );
       mode = "challenge";
       job++;
       busy = false;
       result = null;
-      let nextSeed = chosenSeed || randomSeed();
-      while (!chosenSeed && nextSeed === g.root) nextSeed = randomSeed();
+      let nextSeed = randomSeed();
+      while (nextSeed === g.root) nextSeed = randomSeed();
       msg = persist
         ? "Previous run saved in Strategies."
         : "Previous run is available in Strategies for this session only.";
@@ -4441,19 +4412,9 @@
       ? location.hash.slice(1)
       : "challenge";
     show();
-    const incoming = location.hash.startsWith("#vintage-")
-      ? V.parse(location.hash.slice(9))
-      : null;
-    if (
-      (location.hash === "#new-vintage" || incoming) &&
-      !$("restartDialog").open
-    ) {
-      playAgain();
-      if (incoming) {
-        $("vintageCode").value = "SC1-" + incoming;
-        $("vintageCode").focus();
-        $("vintageCode").scrollIntoView({ block: "center" });
-      }
+    // Retired links open the current career without replacing a save.
+    if (location.hash === "#new-vintage" || location.hash.startsWith("#vintage-")) {
+      if (location.hash === "#new-vintage" && !$("restartDialog").open) playAgain();
       history.replaceState(
         null,
         "",

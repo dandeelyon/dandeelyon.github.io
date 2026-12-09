@@ -54,6 +54,18 @@
       "afterbegin",
       `<aside class="labref"><div class="lablinks">${ids.map((i) => `<a href="index.html#p${i}">Project ${i}</a>`).join("")}<a href="portfolio.pdf#page=${3 + keys.indexOf(id)}">Selected Works</a>${extra.map((a) => a.outerHTML).join("")}</div><details><summary>Methods, data and validation</summary><div class="methodgrid"><p>${method}</p><p>${limit}</p></div></details></aside>`,
     );
+  if (id === "decision" && el("caseTools")) {
+    const ref = document.querySelector(".labref");
+    const panel = document.createElement("details");
+    panel.innerHTML = "<summary>OenoBI project and methods</summary>";
+    const links = ref.querySelectorAll(".lablinks a");
+    ["MBA capstone", "Application development"].forEach((label, i) => {
+      links[i].textContent = label;
+      links[i].href = "project.html?id=" + ids[i];
+    });
+    panel.append(ref);
+    el("caseTools").prepend(panel);
+  }
   if (!["workbench", "smoke"].includes(id)) return;
   const ml = id === "workbench";
   document
