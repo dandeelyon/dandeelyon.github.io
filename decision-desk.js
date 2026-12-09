@@ -173,6 +173,7 @@
       "</small><h3>Bottling orders</h3><p>Leave the schedule to your team or set a buffer for individual wines. These orders apply this month only. Bottles become available in " +
       date(m + 1) +
       ".</p>" +
+      button("Check inventory by vintage", "panel/Inventory") +
       wines
         .map((w, i) => {
           const key = "batch" + i,
@@ -739,7 +740,12 @@
     traceMonth = -1;
   const seasonName = (g) => "Contract " + C.cycle(g);
   // Keep original save names intact in storage.
-  const displaySave = z => esc(z.name.replace(/SC1-\d{6}(?: · Contract \d+)?(?: · )?/gi,"").replace(/ · $/,"") || "Saved strategy");
+  const displaySave = (z) =>
+    esc(
+      z.name
+        .replace(/SC1-\d{6}(?: · Contract \d+)?(?: · )?/gi, "")
+        .replace(/ · $/, "") || "Saved strategy",
+    );
   const statusNames = ["Stable", "Watch", "Under pressure"];
   const rules = (g) =>
     "Finish 18 months with positive total earnings, at least 90% of requested bottles shipped and a board score of " +
@@ -3650,6 +3656,141 @@
       )
     );
   }
+  // Opening stock includes releases due this month, before purchases or shipments.
+  // A closed snapshot instead reflects holds at the end of that month.
+  let stockView = "now";
+  function inventory(g, v, m) {
+    const options = [
+      [
+        "now",
+        m < 18 ? date(m) + " · opening stock" : "Final close · " + date(17),
+      ],
+      ...(m < 18 ? [["plan", date(m) + " · projected close"]] : []),
+      ...Array.from({ length: m }, (_, j) => [
+        String(m - 1 - j),
+        date(m - 1 - j) + " · closed",
+      ]),
+      ...(m ? [["start", "Contract opening · " + date(0)]] : []),
+    ];
+    if (!options.some(([key]) => key === stockView)) stockView = "now";
+    const opening = stockView === "start" || (stockView === "now" && m < 18);
+    const planned = stockView === "plan";
+    const t =
+      stockView === "start"
+        ? 0
+        : stockView === "now"
+          ? Math.min(m, 17)
+          : planned
+            ? m
+            : +stockView;
+    const rows =
+      planned && g.draft
+        ? W.run(C.build(g, g.history, g.draft), m + 1)
+        : v.rows;
+    const lots = opening
+      ? t
+        ? rows[t - 1].lots
+        : (v.p.initial || W.opening()).lots
+      : rows[t].lots;
+    const liters = (q) =>
+      (q / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 });
+    const total = (xs, bulk, ready) =>
+      sum(xs, (l) =>
+        (l.stage === "bulk") === bulk && l.ready <= t === ready ? l.q : 0,
+      );
+    const units = (xs) => [
+      n(total(xs, false, true)),
+      n(total(xs, false, false)),
+      liters(total(xs, true, true)),
+      liters(total(xs, true, false)),
+    ];
+    const heads = [
+      "Wine",
+      "Ship now · btls",
+      "Held · btls",
+      "Bottle now · L",
+      "Aging · L",
+    ];
+    const byWine = wines.map((_, i) =>
+      lots.filter((l) => l.i === i && l.q > 0),
+    );
+    return card(
+      "Wine inventory",
+      '<label>Inventory date<select id="stockView">' +
+        options.map(([k, label]) => opt(k, label, k === stockView)).join("") +
+        "</select></label>" +
+        "<p>" +
+        (opening
+          ? "On hand before purchases, bottling and shipments. Includes releases due this month."
+          : planned
+            ? "Forecast after this month’s activity under " +
+              (g.draft ? "your pending decisions." : "the incoming policy.") +
+              " Orders and output can change."
+            : "Stock remaining at this close. Newly bottled wine is still on hold.") +
+        "</p>" +
+        '<div class="stockSummary">' +
+        table(heads, [
+          ...byWine.map((xs, i) => [wines[i].short, ...units(xs)]),
+          ["<b>All wines</b>", ...units(lots)],
+        ]) +
+        "</div>" +
+        "<p>Only released bottles can ship. Mature bulk can be bottled if line capacity allows. Each bottle uses 0.78 L and ships no earlier than the following month.</p>" +
+        '<div class="stockWines">' +
+        byWine
+          .map((xs, i) => {
+            const possible = sum(xs, (l) =>
+              l.stage === "bulk" && l.ready <= t ? Math.floor(l.q / 780) : 0,
+            );
+            return (
+              "<section><h3>" +
+              wines[i].name +
+              "</h3><p><b>" +
+              n(total(xs, false, true)) +
+              "</b> bottles available · <b>" +
+              n(possible) +
+              "</b> more possible from mature bulk before line limits</p>" +
+              (xs.length
+                ? table(
+                    ["Vintage", "On hand", "Availability"],
+                    xs
+                      .slice()
+                      .sort((a, b) => a.v - b.v || a.ready - b.ready)
+                      .map((l) => {
+                        const bulk = l.stage === "bulk",
+                          ready = l.ready <= t;
+                        return [
+                          l.v,
+                          bulk ? liters(l.q) + " L" : n(l.q) + " btls",
+                          ready
+                            ? "<b>" +
+                              (bulk ? "Bottle now" : "Ship now") +
+                              "</b>"
+                            : (bulk ? "Bottle " : "Ship ") + date(l.ready),
+                        ];
+                      }),
+                  )
+                : "<p>No stock on hand.</p>") +
+              "<details><summary>Carrying value · " +
+              money(sum(xs, (l) => l.cost)) +
+              "</summary>" +
+              table(
+                ["Vintage", "Lot", "Value"],
+                xs.map((l) => [
+                  l.v,
+                  l.stage === "bulk" ? liters(l.q) + " L" : n(l.q) + " btls",
+                  money(l.cost),
+                ]),
+              ) +
+              "</details></section>"
+            );
+          })
+          .join("") +
+        "</div><p>Each row is a lot. An older vintage disappears from the current list when it runs out. Select an earlier close to see it again.</p>" +
+        (g.draft && m < 18 ? button("Return to bottling orders", "backToBottling", true) + " " : "") + button("Back to Inbox", "panel/Inbox") +
+        " " +
+        button("Review COGS", "panel/COGS"),
+    );
+  }
   function show() {
     $("pitch").hidden = mode !== "challenge" || db.game.history.length > 0;
     $("planner").hidden = mode !== "planner";
@@ -3697,9 +3838,15 @@
       careerPanel(g) +
       '<div class="row sub">' +
       join(
-        ["Inbox", "Finance", "COGS", "Scorecard", "Ledger", "Strategies"].map(
-          (s) => button(s, "panel/" + s, panel === s),
-        ),
+        [
+          "Inbox",
+          "Inventory",
+          "Finance",
+          "COGS",
+          "Scorecard",
+          "Ledger",
+          "Strategies",
+        ].map((s) => button(s, "panel/" + s, panel === s)),
       ) +
       '</div><div class="closeNotice" role="status">' +
       msg +
@@ -3708,7 +3855,7 @@
         ? m === 18
           ? ""
           : classroom(g, v)
-        : panel === "Finance" || panel === "COGS"
+        : panel === "Inventory" || panel === "Finance" || panel === "COGS"
           ? ""
           : m
             ? healthStrip(v, m)
@@ -3721,6 +3868,7 @@
               "</div>") +
       {
         Inbox: () => inbox(g, v, m),
+        Inventory: () => inventory(g, v, m),
         Finance: () => financials(g, v, m, true),
         COGS: () =>
           WineCosts.render(
@@ -3735,6 +3883,12 @@
       }[panel]();
   }
   $("desk").addEventListener("change", (e) => {
+    if (e.target.id === "stockView") {
+      stockView = e.target.value;
+      show();
+      $("stockView").focus({ preventScroll: true });
+      return;
+    }
     if (e.target.id === "gmCall") {
       const g = db.game;
       g.draft = Coach.choose(g, g.draft, e.target.value);
@@ -4057,7 +4211,9 @@
       if (a === "risk" && mode !== "risk") source = mode;
       mode = a;
     }
+    if (a === "backToBottling") panel = "Inbox";
     if (a === "panel") {
+      stockView = "now";
       panel = k;
       if (k === "Finance" && seriesKey.includes(":"))
         statementTab = +seriesKey.split(":")[0];
@@ -4091,9 +4247,7 @@
       msg = `${date(m)} closed · ${money(x.profit)} earnings · ${n(x.lost)} missed bottles · ${money(x.b.cash)} cash.`;
     }
     if (["resume", "replay", "shuffle", "same"].includes(a)) {
-      save(
-        "Checkpoint " + (db.saves.length + 1),
-      );
+      save("Checkpoint " + (db.saves.length + 1));
       mode = "challenge";
       job++;
       busy = false;
@@ -4141,6 +4295,16 @@
     }
     if (a === "downloadRisk") return downloadRisk();
     show();
+    if (a === "backToBottling") {
+      const section = document.querySelector("#desk .cellar");
+      if (section) {
+        section.tabIndex = -1;
+        section.focus({preventScroll:true});
+        section.scrollIntoView({block:"start"});
+      }
+    }
+    if (a === "panel" && (k === "Inventory" || el.closest("article")?.querySelector("#stockView")))
+      document.querySelector("#desk .sub")?.scrollIntoView({block:"nearest"});
     if (a === "advance" && db.game.history.length === 18) ceremony();
     if (a === "compare")
       document.querySelector(".compareRuns").scrollIntoView();
@@ -4413,8 +4577,12 @@
       : "challenge";
     show();
     // Retired links open the current career without replacing a save.
-    if (location.hash === "#new-vintage" || location.hash.startsWith("#vintage-")) {
-      if (location.hash === "#new-vintage" && !$("restartDialog").open) playAgain();
+    if (
+      location.hash === "#new-vintage" ||
+      location.hash.startsWith("#vintage-")
+    ) {
+      if (location.hash === "#new-vintage" && !$("restartDialog").open)
+        playAgain();
       history.replaceState(
         null,
         "",

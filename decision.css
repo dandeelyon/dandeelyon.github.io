@@ -1763,3 +1763,14 @@ input:invalid {
 #caseTools>details[open]{flex-basis:100%}
 #caseTools>details>summary{cursor:pointer;color:#315d62;font-weight:600;padding:5px 0}
 #caseTools .labref{margin:8px 0}
+.stockWines{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px}
+.stockWines section{min-width:0;padding:14px;border:1px solid #cbdadb;border-radius:10px}
+.stockWines h3{margin:0;color:#215457}
+.stockWines table,.stockSummary table{min-width:0;width:100%}
+.stockWines td,.stockWines th{padding:8px 4px;font-size:13px}
+.stockWines td b{color:#215457}
+#stockView{max-width:100%}
+@media(max-width:600px){
+.stockSummary th,.stockSummary td{white-space:normal;padding:7px 2px;font-size:11px}
+.stockWines section{padding:9px}
+}
