@@ -581,6 +581,7 @@
       m = g.history.length,
       d = $("restartDialog");
     d.innerHTML =
+      CellarControls.bar("Close Play again") +
       "<small>Synthetic Cellars · " +
       seasonName(g) +
       '</small><h2 id="restartTitle">Play again</h2><p>' +
@@ -877,6 +878,7 @@
       );
     };
     d.innerHTML =
+      CellarControls.bar("Close contract offer and decide later",true) +
       '<div class="contractRoom"><small>Compensation committee · Contract ' +
       next +
       '</small><h2 id="awardTitle">We’d like you to stay.</h2><p>“Your outstanding performance has given us every confidence in raising your target.”</p><p><b>' +
@@ -898,7 +900,7 @@
       "</div>";
     bargaining(g, r);
     d.showModal();
-    d.scrollTop = g.vote ? d.querySelector(".voteYes").offsetTop - 15 : 0;
+    d.scrollTop = g.vote && d.querySelector(".voteYes") ? d.querySelector(".voteYes").offsetTop - 65 : 0;
   }
   function outcome(g, v, dialog = false) {
     const r = C.settlement(g, v.rows),
@@ -1150,8 +1152,7 @@
       ticket = ++requestNumber,
       terms = finishedTerms();
     const title =
-      '<div class="bar"><small>Synthetic Cellars · Worldwide</small>' +
-      button("Close", "closeRanks") +
+      CellarControls.bar("Close Winners Board")+'<div class="bar"><small>Synthetic Cellars · Worldwide</small>' +
       '</div><h2 id="rankTitle">' +
       "Top 10 general managers</h2><p>Rank reflects targets met, completed contracts and average points gained over a replay with the inherited policy and no new orders. The replay uses the same starting ledger and external draws. Difficulty can still vary.</p>";
     if (!d.open) {
@@ -1275,11 +1276,22 @@
     )
       rankDialog({ name, token: ownerKey(), remove: true });
   });
+  // Dismissing the board review keeps the completed contract available.
+  $("seasonResult").addEventListener("close",()=>{
+    if ($("seasonResult").open || db.game.history.length!==18 || panel!=="Inbox" || mode!=="challenge")return;
+    const result=document.querySelector("#desk .exitPortfolio")?.closest("article");
+    if(result && !document.querySelector("dialog[open]")){
+      result.tabIndex=-1;
+      result.focus({preventScroll:true});
+      result.scrollIntoView({block:"start"});
+    }
+  });
   function ceremony() {
     let d = $("seasonResult"),
       g = db.game;
     if (g.history.length !== 18) return;
     d.innerHTML =
+      CellarControls.bar("Close board decision and return to results",true) +
       outcome(g, model(g), true) +
       '<div class="row awardButtons">' +
       button("Review my season", "dismiss", true) +
@@ -3254,8 +3266,7 @@
       button("Replay from " + date(x.i), "retryLearn/" + x.i);
     const d = $("learningDialog");
     d.innerHTML =
-      '<div class="bar"><small>Executive performance review</small>' +
-      button("Close", "closeLearn") +
+      CellarControls.bar("Close performance review")+'<div class="bar"><small>Executive performance review</small>' +
       '</div><h2 id="reviewTitle">What moved the result?</h2>' +
       targetsView(g, v) +
       (g.world
@@ -3309,7 +3320,7 @@
       return (
         card(
           "Mandate complete",
-          resultBody(v, g) +
+          '<p><a class="exitPortfolio" href="index.html#lab">← Exit to portfolio</a> · Your results remain in this browser when local saving is available.</p>' + resultBody(v, g) +
             '<div class="row">' +
             button("View board decision", "ceremony", true) +
             button("Compare strategies", "panel/Strategies") +
@@ -3900,7 +3911,7 @@
       for (const k of opened)
         document.querySelector('details[data-team="' + k + '"]').open = true;
       $("gmCall").focus({ preventScroll: true });
-      $("gmCall").scrollIntoView({ block: "center" });
+      $("gmCall").scrollIntoView({ block: "nearest" });
       return;
     }
     if (e.target.id === "stressDemand") {
@@ -3993,7 +4004,7 @@
     if ($("stressPanel")) previewOpen = $("stressPanel").open;
     if (a === "returnCall") {
       $("gmCall").focus();
-      $("gmCall").scrollIntoView({ block: "center" });
+      $("gmCall").scrollIntoView({ block: "nearest" });
       return;
     }
     if (a === "coachFinance" || a === "coachCOGS") {

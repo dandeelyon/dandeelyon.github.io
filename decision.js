@@ -879,7 +879,7 @@ function remember() {
 }
 function ask(title, body, a) {
   $("modal").innerHTML =
-    `<h2>${title}</h2><p>${body}</p><div class="row">${btn("Cancel", "cancel")}${btn("Continue", a, "primary")}</div>`;
+    CellarControls.bar("Close confirmation") + `<h2>${title}</h2><p>${body}</p><div class="row">${btn("Cancel", "cancel")}${btn("Continue", a, "primary")}</div>`;
   $("modal").showModal();
 }
 function csv() {

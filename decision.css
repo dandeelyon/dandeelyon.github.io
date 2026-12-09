@@ -1774,3 +1774,19 @@ input:invalid {
 .stockSummary th,.stockSummary td{white-space:normal;padding:7px 2px;font-size:11px}
 .stockWines section{padding:9px}
 }
+
+/* Reserve space for dismissal even when a long report scrolls. */
+dialog[open]{max-height:90dvh;overflow:auto;overscroll-behavior:contain;scroll-padding-top:62px}
+.dialogBar{position:sticky;top:-26px;z-index:6;display:flex;align-items:center;justify-content:space-between;margin:-26px -26px 16px;padding:5px 10px 5px 18px;background:#fff;border-bottom:1px solid #d7e2e3}
+#seasonResult .dialogBar{top:0;margin:0;background:#172b38;color:white;border-color:#395764}
+.dialogBar a,.exitPortfolio{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+dialog .dialogBar button.dialogExit,#restartDialog .dialogBar button.dialogExit{display:grid;place-items:center;flex:none;margin:0 0 0 auto;width:44px;height:44px;padding:0;font:28px/1 Arial,sans-serif;color:#172b38;background:#fff;border:1px solid #b1c6cb;border-radius:50%}
+dialog .dialogBar button.dialogExit:hover,#restartDialog .dialogBar button.dialogExit:hover{background:#e1eeec;border-color:#315d62}
+.inlineOptions{display:block;min-width:0;max-width:100%;width:min(100%,36rem);margin:5px 0 12px;padding:6px;background:#fff;color:#172b38;border:1px solid #8ca7ac;border-radius:9px;scroll-margin:64px 0 12px}
+.inlineOptions>div{position:relative;overflow:auto;max-height:min(32dvh,16rem);overscroll-behavior:contain}
+.inlineOptions strong{display:block;padding:8px}
+body .inlineOptions button,#restartDialog .inlineOptions button{display:block;width:100%;height:auto;min-height:42px;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.4;margin:0;padding:10px;border:0;border-radius:4px;border-bottom:1px solid #e2ebec;background:#fff;color:#172b38}
+body .inlineOptions button[aria-pressed=true],body .inlineOptions button:hover,#restartDialog .inlineOptions button[aria-pressed=true]{background:#e1eeec;color:#173e42;font-weight:600}
+body .inlineOptions>button,#restartDialog .inlineOptions>button{text-align:right;color:#315d62;font-size:13px}
+select option,select optgroup,.dark select option{background:white;color:#172b38}
+#notice.feedback:not(:empty){position:static;transform:none;width:auto;pointer-events:auto}
