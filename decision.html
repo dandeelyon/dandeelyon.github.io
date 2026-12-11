@@ -18,8 +18,8 @@
     <script defer src="decision-desk.js?controls=1"></script>
     <link rel="stylesheet" href="lab-guide.css" />
     <script defer src="lab-guide.js?edition=case"></script>
-  </head>
-  <body data-lab="decision">
+  <link rel="stylesheet" href="portfolio-web.css"></head>
+  <body data-portfolio-shell data-lab="decision"><div class="portnav"><a class="skip" href="#content">Skip to content</a><div class="navinner"><a class="signature" href="index.html"><span class="homeLabel">← Home</span><span class="ownerName">Daniel Archer Dycus</span></a><button class="menuToggle" aria-expanded="false" aria-controls="destinations">Menu</button><nav id="destinations" aria-label="Portfolio"><a href="profile.html">Profile</a><a href="works.html">Selected Works</a><a href="library.html">Project Library</a><a href="labs.html">Labs &amp; Simulations</a><a href="contact.html">Contact</a></nav><button class="searchToggle" aria-label="Search portfolio">Search</button></div></div>
     <header>
       <div class="wrap bar">
         <a href="index.html#lab">← Daniel Archer Dycus</a>
@@ -31,7 +31,7 @@
         </div>
       </div>
     </header>
-    <main class="wrap">
+    <main class="wrap" id="content">
       <div class="bar title">
         <div>
           <small>OenoBI　 /　 Executive Decision Lab</small>
@@ -72,5 +72,5 @@
     <dialog id="learningDialog" aria-labelledby="reviewTitle"></dialog>
     <dialog id="rankDialog" aria-labelledby="rankTitle"></dialog>
     <dialog id="modal"></dialog>
-  </body>
+  <dialog class="searchBox" aria-labelledby="searchTitle"><div class="searchHead"><h2 id="searchTitle">Search portfolio</h2><button class="searchClose" aria-label="Close search">×</button></div><label for="siteQuery">Projects, people, methods and resources</label><input type="search" id="siteQuery" autocomplete="off"><p class="searchCount" role="status"></p><div class="searchHits"></div></dialog><script src="search-index.js" defer></script><script src="navigation.js" defer></script></body>
 </html>

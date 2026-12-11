@@ -852,4 +852,5 @@ document.addEventListener("click", (e) => {
   if (scrollTo) $(scrollTo)?.scrollIntoView({ block: "center" });
 });
 window.addEventListener("resize", drawMap);
+if (location.hash === "#challenge") db.mode = "game";
 render();

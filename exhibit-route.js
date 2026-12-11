@@ -1,0 +1,1 @@
+function revealArchive(){if(/^#(chapter-|cap-|all$|projects$|p\d)/.test(location.hash)){document.getElementById("matrix").hidden=false;document.getElementById("projects").hidden=false;document.getElementById("projects").scrollIntoView()}}revealArchive();window.addEventListener("hashchange",revealArchive);

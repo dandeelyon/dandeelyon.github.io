@@ -1,0 +1,1 @@
+const currentCase = portfolioCases[new URLSearchParams(location.search).get("id")];if(currentCase){document.title=currentCase.title+" · Daniel Archer Dycus";document.getElementById("caseBody").innerHTML=currentCase.html;}

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      Daniel Archer Dycus · Technology, operations and applied science
+    </title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="data.js?edition=editorial"></script>
+    <script defer src="guide.js?edition=editorial"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="reel.js?edition=play"></script>
+    <script defer src="records.js?edition=editorial"></script><script defer src="app.js?edition=editorial"></script>
+  <link rel="preload" as="image" href="decision-view.jpg"><style>
+        #influences{padding-bottom:16px}
+        .mentors{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,70px);margin-top:30px}
+        .mentors h3{font-size:1.6rem;margin:10px 0 16px}
+        .mentors a{margin-top:auto;align-self:start}
+        @media(max-width:740px){.mentors{grid-template-columns:1fr}}
+      </style><link rel="stylesheet" href="portfolio-web.css"></head>
+  <body data-portfolio-shell><div class="portnav"><a class="skip" href="#content">Skip to content</a><div class="navinner"><a class="signature" href="index.html"><span class="homeLabel">← Home</span><span class="ownerName">Daniel Archer Dycus</span></a><button class="menuToggle" aria-expanded="false" aria-controls="destinations">Menu</button><nav id="destinations" aria-label="Portfolio"><a href="profile.html">Profile</a><a href="works.html">Selected Works</a><a href="library.html">Project Library</a><a href="labs.html">Labs &amp; Simulations</a><a href="contact.html">Contact</a></nav><button class="searchToggle" aria-label="Search portfolio">Search</button></div></div>
+    <header hidden>
+      <nav>
+        <a class="name" href="#top">Daniel Archer Dycus</a>
+        <div>
+          <a href="#matrix">Capabilities</a
+          ><a href="#lab">Laboratories</a
+          ><a href="#influences">Research influences</a
+          ><a href="#credentials">Credentials</a
+          ><a href="#publications">Publications</a
+          ><a href="portfolio.pdf">Selected Works</a
+          ><a href="#projects">Project index</a>
+        </div>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero" hidden>
+        <div class="intro">
+          <small>01 / Executive profile</small>
+          <h1>From research to operating decisions</h1><p>I build models for decisions I’ve faced in research, manufacturing and sales. Explore four working laboratories, then trace each one to the original project.</p>
+          <a class="action" href="#lab">Open the labs ↓</a>　<a href="portfolio.pdf">Selected Works ↗</a>
+        </div>
+        <figure id="reel" aria-label="Selected work">
+          <a id="slide"><img id="art" alt="" /></a>
+          <figcaption id="caption" aria-live="polite"></figcaption>
+          <div class="controls">
+            <button id="prev" aria-label="Previous image">←</button
+            ><span id="position"></span
+            ><button id="next" aria-label="Next image">→</button
+            ><button id="play">Play reel</button>
+          </div>
+        </figure>
+      </section>
+      <div class="dark focusedModels">
+        <section id="lab">
+          <small>Research and enterprise applications</small>
+          <h2>Focused investigations</h2>
+          <div class="launch" hidden><a href="decision.html"><small>01 / Executive Decision Lab</small><strong>Play Synthetic Cellars</strong>Run a winery for 18 months. Can you earn a raise, keep your job and make the top ten? →</a><a href="workbench.html"><small>02 / Predictive generalization</small><strong>Machine Learning Workbench</strong>Tune ridge and kernel models. Test predictions on formulations withheld from training. →</a><a href="smoke.html"><small>03 / Multivariate Research Laboratory</small><strong>Smoke Sensory</strong>Rotate the sensory space and test paired differences using reviewed panel summaries. →</a><a href="campaign.html"><small>04 / Commercial geography</small><strong>Territory Intelligence Lab</strong>Place a sales team, sequence visits and measure the opportunity left outside the budget. →</a></div>
+          
+          <div class="switch" aria-label="Choose an exhibit">
+            <a href="#cash">Cash planning</a
+            ><a href="#allocation">Revenue allocation</a
+            ><a href="#muscat">Muscat research</a
+            ><a href="#weights">Product selection</a>
+          </div>
+          <div id="exhibit"></div>
+        </section>
+      </div>
+      <section hidden id="influences" aria-labelledby="influence-title">
+        <small>Research influences</small>
+        <h2 id="influence-title">How I learned to think about models</h2>
+        <div class="mentors">
+          <article>
+            <small>University of Tennessee, Knoxville</small>
+            <h3>James A. Drake</h3>
+            <p>One of Jim Drake’s questions still shapes how I think. If the same species arrive in a different order, will the same community emerge? It taught me to look for the history behind a pattern.</p>
+            <p>Jim and I studied yeast community assembly. Around that time I was beginning to use artificial neural networks. I still remember our conversations about hyperplanes, the geometry behind a boundary between groups.</p>
+            <a href="project.html?id=04">Our community assembly research →</a>
+          </article>
+          <article>
+            <small>Washington State University</small>
+            <h3>Kevin R. Vixie</h3>
+            <p>Working with Kevin Vixie and his group changed how I approached mathematics. Some of my strongest memories are of late nights programming with Yunfeng Hu and Joshua Kaminsky. Kevin served on my thesis committee, and his team’s encouragement stayed with me.</p>
+            <p>In my sensory research, geometry gave me a way to ask which directions in the data an experiment could actually distinguish. That question is still at the center of my workbench.</p>
+            <a href="project.html?id=05">From geometric analysis to prediction →</a>
+          </article>
+        </div>
+      </section>
+      <section id="matrix" hidden>
+        <small>Seven chapters · nine flagship cases</small>
+        <h2>Capability matrix</h2>
+        <p>
+          Choose a case to see its evidence and related work. Select a
+          discipline to find every matching project. The first discipline or
+          solid dot marks the primary capability.
+        </p>
+        <div id="compact"></div>
+        <div class="scroll"><table id="grid"></table></div>
+        <h3>Browse the seven chapters</h3>
+        <div id="chapters"></div>
+      </section>
+      <section hidden id="credentials">
+        <small>Professional record</small>
+        <h2>Education and credentials</h2>
+        <div class="features">
+          <article>
+            <h3>Business</h3>
+            <p>
+              MBA · Sonoma State University / KEDGE Business School, Bordeaux
+            </p>
+            <a href="#p45">OenoBI capstone →</a>
+          </article>
+          <article>
+            <h3>Science</h3>
+            <p>MS in Food Science · Washington State University</p>
+            <p>
+              BS · University of Tennessee · Biochemistry and cellular and
+              molecular biology
+            </p>
+            <a href="#p09">Graduate research →</a>
+          </article>
+          <article>
+            <h3>Technology</h3>
+            <p>
+              Microsoft Certified: AI Transformation Leader · AB-731, October
+              2026
+            </p>
+            <p>Microsoft Certified: Azure Fundamentals · AZ-900</p>
+            <p>IBM Data Science Professional Certificate</p>
+            <p>In progress · Microsoft Power BI Data Analyst, PL-300</p>
+          </article>
+        </div>
+      </section>
+      <section hidden id="publications">
+        <small>Selected scholarship</small>
+        <h2>Publications</h2>
+        <div class="features">
+          <article>
+            <small>2021 · Fermentation</small>
+            <h3>
+              <a href="https://doi.org/10.3390/fermentation7030198"
+                >Addressing Enzymatic Clarification Challenges of Muscat Grape
+                Juice</a
+              >
+            </h3>
+            <p>M. Ridge, S. Sommer and D. A. Dycus</p>
+            <p>
+              I created the figures and shared study design, investigation, data
+              curation and review.
+            </p>
+            <a href="#muscat">Explore 60 published observations →</a>
+          </article>
+          <article>
+            <small>2020 · Catalyst · abridged title</small>
+            <h3>
+              <a href="https://www.ajevonline.org/content/4/Suppl_2/82"
+                >Innovative Use of Non-Saccharomyces in Bio-Protection</a
+              >
+            </h3>
+            <p>
+              L. Chacón-Rodríguez, L. Joseph, B. Nazaris, J.
+              Coulon, S. Richardson and D. A. Dycus
+            </p>
+          </article>
+          <article>
+            <small
+              >2017 · International Journal of Food Science &amp;
+              Technology</small
+            >
+            <h3>
+              <a href="https://doi.org/10.1111/ijfs.13534"
+                >Determination of 4-ethylcatechol in a Merlot wine using sensory
+                evaluation and the electronic tongue</a
+              >
+            </h3>
+            <p>C. Diako, B. Vixie, K. M. Weller, D. A. Dycus and C. F. Ross</p>
+            <a href="https://hdl.handle.net/2376/101297"
+              >Read my 2016 thesis →</a
+            >
+          </article>
+        </div>
+        <div id="edition">
+          <small>Portfolio editions</small><p><a href="brief.pdf">Executive brief · 1 page</a>　<a href="portfolio.pdf">Selected Works · 18 pages</a>　<a href="#projects">Project encyclopedia · 52 records</a></p><p>The comprehensive master portfolio is available for individual review.</p><h3>Original studies and working applications</h3><p>Four illustrated laboratories, a career timeline, credentials, thesis figures and published Muscat research. Browse all 52 projects below.</p><a href="portfolio.pdf" download>Selected Works · PDF, 18 pages ↓</a
+          >
+        </div>
+      </section>
+      <section id="projects" hidden>
+        <small
+          >Open a record for its dedicated page · Page references follow the full master edition</small
+        >
+        <h2>Project index</h2>
+        <div class="filters">
+          <label
+            >Search projects<input
+              id="query"
+              type="search"
+              placeholder="Try sensory, Python or Missouri" /></label
+          ><label>Capability<select id="capability"></select></label
+          ><label>Chapter<select id="chapter"></select></label
+          ><label
+            >Project type<select id="group">
+              <option>All</option>
+              <option>Flagship</option>
+              <option>Supporting</option>
+              <option>Professional record</option>
+            </select></label
+          ><label>Technology<select id="tech"></select></label
+          ><label
+            >Public evidence<select id="proof">
+              <option>All</option>
+              <option>Linked source</option>
+              <option>Summary only</option>
+            </select></label
+          ><button id="clear">Clear filters</button>
+        </div>
+        <button id="export">Download matching records · CSV</button>
+        <div id="context"></div>
+        <p id="count" aria-live="polite"></p>
+        <div id="list"></div>
+      </section>
+    </main>
+    <footer>
+      <span>Daniel Archer Dycus</span
+      ><a href="https://github.com/dandeelyon">GitHub</a
+      ><a href="#top">Back to top ↑</a>
+    </footer>
+  <dialog class="searchBox" aria-labelledby="searchTitle"><div class="searchHead"><h2 id="searchTitle">Search portfolio</h2><button class="searchClose" aria-label="Close search">×</button></div><label for="siteQuery">Projects, people, methods and resources</label><input type="search" id="siteQuery" autocomplete="off"><p class="searchCount" role="status"></p><div class="searchHits"></div></dialog><script src="search-index.js" defer></script><script src="navigation.js" defer></script><script src="exhibit-route.js"></script></body>
+</html>

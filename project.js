@@ -58,11 +58,11 @@ const detail = {
   31: {
     problem:
       "Production, orders and financial commitments lived in separate systems.",
-    role: "As general manager of operations I managed a 25-person team, a $2 million operating budget and $10 million in inventory.",
+    role: "As general manager of operations I managed operations staff, including the temporary workforce, and oversaw a $2 million operating budget and $10 million in inventory.",
     implementation:
       "I led the Vintrace migration, supported Commerce7 adoption and presented Power BI prototypes to ownership.",
     outcome:
-      "The team digitized 15 press programs. Sourcing and production changes contributed to reported annual portfolio cost reductions of 3–5%.",
+      "I digitized 15 press programs. Sourcing and production changes contributed to reported annual portfolio cost reductions of 3–5%.",
   },
   45: {
     problem:
