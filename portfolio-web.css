@@ -67,6 +67,7 @@ h2+.timeline{margin-top:24px}.timeline strong{display:block;margin:7px 0}
 
 .portnav .homeLabel{display:inline-block;color:#0066cc;font-size:14px;letter-spacing:0;margin-right:15px}
 .hero .pcaHero img{height:auto;aspect-ratio:1100/720;object-fit:contain;background:#0d182a}
-.playStrip{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:32px;padding-bottom:32px;margin-bottom:36px;border-bottom:1px solid var(--line)}
+.playStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;padding-bottom:32px;margin-bottom:36px;border-bottom:1px solid var(--line)}
 .playStrip h2{font-size:clamp(25px,2.7vw,39px);margin-top:6px}.playStrip p{color:#515156}
+@media(min-width:641px) and (max-width:900px){.playStrip{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.playStrip{grid-template-columns:1fr;gap:14px}.playStrip p{margin:4px 0}.portnav .ownerName{display:none}}
