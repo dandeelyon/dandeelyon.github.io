@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Scalar logistic solution",
+    "result": "Maximum absolute error 1.11e-7"
+  },
+  {
+    "name": "Off-grid and simultaneous introductions",
+    "result": "Passed"
+  },
+  {
+    "name": "Step-halving agreement across trajectories",
+    "result": "Max difference 1.04e-7"
+  },
+  {
+    "name": "Three-population coexistence",
+    "result": "All three approach 55.55556"
+  },
+  {
+    "name": "Boundary stability, invasion signs and reversed arrivals",
+    "result": "Original 99.993 / 0.003 · Reversed 0.003 / 99.993"
+  },
+  {
+    "name": "High crowding at supported parameter limits",
+    "result": "Passed"
+  },
+  {
+    "name": "Asymmetric exclusion",
+    "result": "Passed"
+  },
+  {
+    "name": "Simultaneous arrivals have identical paired fields",
+    "result": "Passed"
+  },
+  {
+    "name": "Singular neutral competition",
+    "result": "Passed"
+  },
+  {
+    "name": "Seeded spatial replay, occupancy and arrivals",
+    "result": "Passed"
+  },
+  {
+    "name": "Spatial priority effect across 32 paired seeds",
+    "result": "32/32 paired seeds favored the first arrival in both runs"
+  },
+  {
+    "name": "Endogenous shelter and independent seed variation",
+    "result": "Passed"
+  }
+]
