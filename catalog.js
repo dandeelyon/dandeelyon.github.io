@@ -272,7 +272,7 @@ const catalog={
   "tech": []
  },
  "49": {
-  "method": "Facility planning, procurement and operational readiness",
+  "method": "Facility planning, equipment evaluation and vendor negotiation",
   "tech": []
  },
  "50": {

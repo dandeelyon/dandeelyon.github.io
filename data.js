@@ -405,7 +405,7 @@ const projects=[
   "id": "49",
   "title": "University of Missouri research and pilot manufacturing facility",
   "group": "Flagship",
-  "copy": "I led operational planning for the Missouri pilot facility, coordinating equipment choices, procurement, contractors and research readiness with the university and design team.",
+  "copy": "Stephan Sommer established the pilot winery initiative. As a consultant, I review the plans, negotiate with vendors and recommend equipment purchases for university approval.",
   "demo": null,
   "links": [
    "https://missouriwine.org/news/dive-deeper-gwi"

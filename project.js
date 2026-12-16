@@ -75,12 +75,12 @@ const detail = {
   },
   49: {
     problem:
-      "A pilot research program needed equipment, utilities and circulation space to fit an existing building.",
-    role: "I led operational planning and procurement with the design team, vendors and contractors.",
+      "The tanks indicated the intended scale of production. Which equipment should the university prioritize, and how would it fit into the existing building?",
+    role: "I advise Dean Volenberg, interim director of the Grape and Wine Institute, on equipment priorities. I reviewed and modified the existing architectural plans to reflect the winery’s operating needs.",
     implementation:
-      "I coordinated vessel placement, cooling requirements and equipment purchases against the reported $1.2 million capital budget.",
+      "I obtain quotes, negotiate with vendors and recommend purchases for university approval. I also recommend safety improvements and equipment upgrades.",
     outcome:
-      "The operating layout connected research requirements to equipment and building services.",
+      "Funding and the capital budget were approved before I joined the project. The chiller and much of the other equipment still await commissioning.",
   },
   25: {
     problem:
